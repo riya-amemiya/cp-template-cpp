@@ -2,20 +2,25 @@
 
 C++23 競技プログラミングテンプレート (AtCoder 等向け)
 
-提出時は次のコマンドで未使用宣言を削る。
+解答は `main.cpp` の `main` に書く。
+`ninja` を実行すると、手元で動かす `main.out` と、提出する `submission.cpp` ができる。
 
 ```bash
-python3 tools/strip.py > submission.cpp
-python3 tools/strip.py solution.cpp -o submission.cpp
+ninja                # main.out と submission.cpp を作る
+./main.out < in.txt  # 手元で動かす
 ```
 
-空の `main` ならテンプレート全体から約 98% 削減される。解答が参照している `using` / マクロ / 関数 / struct だけが残る。
+`submission.cpp` は、`main.cpp` から使っていない宣言、コメント、空白を取り除き、名前を短くしたコードである。動作は `main.cpp` と同じになる。
+
+関数と構造体の説明は `main.cpp` の doc コメントにも書いてある。
+doc コメントに対応したエディタでは、名前にカーソルを合わせると、引数、計算量、使用例が表示される。
 
 ---
 
 ## 目次
 
-- [提出用ストリッパー](#提出用ストリッパー)
+- [提出用コードの生成](#提出用コードの生成)
+- [速く動かすための書き方](#速く動かすための書き方)
 - [型エイリアス](#型エイリアス)
 - [定数](#定数)
 - [マクロ](#マクロ)
@@ -34,19 +39,52 @@ python3 tools/strip.py solution.cpp -o submission.cpp
 
 ---
 
-## 提出用ストリッパー
+## 提出用コードの生成
 
-`tools/strip.py` は C++ のトップレベル宣言（namespace 内を含む）を走査し、`main` から到達しない識別子を削除する。
+`ninja` は `tools/strip.py` を呼び出して `submission.cpp` を作る。
+別のファイルから作るときは、直接実行する。
+
+```bash
+python3 tools/strip.py solution.cpp -o submission.cpp
+```
 
 | 入力 | 動作 |
 | --- | --- |
-| 引数なし | プロジェクトの `main.cpp` を削減 |
-| `#include` または `int main` があるファイル | そのファイルを削減 |
-| 断片 (本体だけ) | `main.cpp` の `fastio();` の直後に挿入してから削減 |
+| 引数なし | プロジェクトの `main.cpp` を変換 |
+| `#include` または `int main` があるファイル | そのファイルを変換 |
+| 断片 (本体だけ) | `main.cpp` の `fastio();` の直後に挿入してから変換 |
 
-```bash
-python3 tools/strip.py -o submission.cpp
-```
+`-o` を省くと標準出力に書き出す。変換前後のバイト数は標準エラー出力に出る。
+
+変換は次の順に進む。
+
+1. `main` から参照していない `using`、定数、マクロ、関数、構造体を削る。`#ifdef LOCAL` は `#else` 側だけを残す。
+2. コメント、不要な空白と改行、`debug(...)` の呼び出し、使っていないメンバ関数、`main` の末尾の `return 0;` を削る。
+3. 展開したほうが短くなるマクロを展開する。1 文だけを囲む波括弧や名前空間のように、なくても動作が変わらない構文も外す。
+4. よく使う名前から順に、1 文字か 2 文字の名前へ付け替える。標準ライブラリのヘッダーに出てくる名前は変えない。
+
+手順 2 のメンバ関数の削除と手順 3 と手順 4 では、`g++ -E` で読み取ったヘッダーの名前を調べる。
+`g++` がない環境や、ヘッダーが見つからない場合は、名前を調べずにできる処理だけを行う。
+
+---
+
+## 速く動かすための書き方
+
+AtCoder の C++23 (GCC 15.2.0) は `-O2 -march=native` でコンパイルする ([言語一覧](https://img.atcoder.jp/file/language-update/2025-10/language-list.html))。
+テンプレートの先頭にある `#pragma GCC optimize("O3")` はループのベクトル化とインライン展開の基準を `-O3` に引き上げる。
+この指定は `#include` より前に置く。後ろに置くと、`sort` に渡した比較関数がインライン展開されず、遅くなる。
+
+`#pragma GCC target` は使っていない。
+`-march=native` が同じ命令を有効にするうえ、`INLINE` を付けたコンストラクタを持つ型を構造体のメンバにすると、コンパイルエラーになるためである。
+
+| 場面 | 書き方 |
+| --- | --- |
+| セグメント木、遅延セグメント木、Sparse Table | `structure::SegTree seg(n, e, op);` のようにテンプレート引数を省く。演算がインライン展開される |
+| 整数配列のソート | `Sort(v)` を使う。要素数が 1000 を超える整数の `vector` は基数ソートになる |
+| DP の更新 | `chmin` と `chmax` を使う。数値型では分岐のないコードになり、ベクトル化しやすい |
+| 多数の整数の素因数分解 | `math::sieve_spf(n)` の表を使う |
+| mod の計算 | 定数の mod には `modint` を、実行時に決まる mod には `math::Barrett` を使う |
+| 自作の小さな関数 | `INLINE int f(int x) { ... }` と書くと、必ずインライン展開される |
 
 ---
 
@@ -118,13 +156,13 @@ python3 tools/strip.py -o submission.cpp
 | `mp` | `make_pair` |
 | `fi` | `first` |
 | `se` | `second` |
-| `Sort(v)` | `sort(all(v))` |
+| `Sort(v)` | `fast_sort(v)` |
 | `Reverse(v)` | `reverse(all(v))` |
 | `Unique(v)` | `v.erase(unique(all(v)), v.end())` |
 
 ### デバッグ
 
-コンパイル時に `-DLOCAL` を付けると有効になり、本番提出時は自動で無効化される。
+コンパイル時に `-DLOCAL` を付けると有効になる。付けなければ何も出力せず、`submission.cpp` からは呼び出しごと消える。
 `pair`, `vector`, `set`, `map`, `multiset`, `deque` をそのまま `cerr` に流せる。
 
 ```cpp
@@ -148,16 +186,34 @@ chmax(ans, val);
 
 > **使う場面**: DP の最小/最大値更新、グラフの距離更新
 
-### fastio
+### fast_sort
 
-入力が大量にある問題では必ず冒頭で呼ぶ。`cin` を 1MiB バッファのカスタム streambuf に付け替える。`endl` をマクロで `'\n'` に置き換えているので合わせて使う。
-`cout` には `fixed` と `setprecision(20)` も設定するので、浮動小数点数は小数点以下 20 桁で出力される。
+コンテナを昇順に並べ替える。`Sort(v)` はこの関数を呼ぶ。
+
+```cpp
+fast_sort(v);
+```
+
+要素数が 1000 を超える、32bit か 64bit の整数の `vector` には基数ソートを使う。それ以外は `std::sort` を呼ぶ。
+
+> **計算量**: 基数ソートは O(n)、`std::sort` は O(n log n)
+
+### cin / cout / fastio
+
+`cin` と `cout` はマクロで `FastIn` 型と `FastOut` 型の変数に置き換えてある。
+どちらも 64KiB のバッファを持ち、整数、文字、文字列、小数を標準のストリームより速く読み書きする。
+`istream` と `ostream` を継承しているため、`getline(cin, s)`、`while (cin >> x)`、`setprecision`、自作の `operator>>` もそのまま使える。
+
+`fastio()` は小数を小数点以下 20 桁の固定小数点で出力するように設定する。`main` の冒頭で呼ぶ。
 
 ```cpp
 fastio();
+cin >> n;
+cout << ans << endl;         // endl は '\n' に置き換わり、フラッシュしない
+cout << x << endl << flush;  // インタラクティブ問題ではフラッシュする
 ```
 
-> **注意**: `fastio()` 後は `scanf`/`printf` と混在させないこと
+> **注意**: `scanf` や `printf` と混在させないこと。`std::cin` や `std::cout` と書くと、マクロの置き換えでコンパイルエラーになる
 
 ### 入力ヘルパー
 
@@ -167,7 +223,7 @@ auto v = input_vec<ll>(n);          // n 要素の 1 次元配列
 auto g = input_vec2<ll>(n, m);      // n×m の 2 次元配列
 ```
 
-次のマクロは変数を宣言してそのまま `cin` で読み込む。
+次のマクロは変数を宣言し、そのまま `cin` で読み込む。
 
 | マクロ | 宣言 |
 | --- | --- |
@@ -227,6 +283,8 @@ cout << c << "\n";
 cin >> a;                      // そのまま入力も受け取れる
 ```
 
+値は 32bit の `a.x` に入っている。普通の整数として掛け算するときは `(ll)a.x * k` のように `ll` に直す。
+
 > **使う場面**: 経路数や場合の数の DP、組み合わせ数の計算、行列累乗
 
 ---
@@ -236,14 +294,26 @@ cin >> a;                      // そのまま入力も受け取れる
 ### pow_mod
 
 MOD が固定でない場合や ll のまま扱いたい場合など、`modint` が使えない場面で使う。
-途中の乗算は `__int128` で行う。
-`math::mul_mod(a, b, m)` は同じ方法で `a * b mod m` を返す。
+`math::mul_mod(a, b, m)` は `a * b mod m` を `__int128` で計算して返す。
 
 ```cpp
 ll r = math::pow_mod(a, n, m);  // a^n mod m、O(log n)
 ```
 
 > **使う場面**: MOD が問題ごとに異なる場合、フェルマーの小定理による逆元計算
+
+### Barrett / Montgomery
+
+同じ mod で何度も掛け算するときに、割り算の代わりに使う。mod は実行時に決まっていてよい。
+
+```cpp
+math::Barrett b(m);      // 1 <= m < 2^32
+ull c = b.mul(x, y);     // x * y mod m。x と y は m 未満にする
+
+math::Montgomery mo(n);  // n は 2^63 未満の奇数
+ull a = mo.mul(x, mo.r2);  // x をモンゴメリ表現に直す
+ull d = mo.mul(a, y);      // x * y mod n
+```
 
 ### is_prime
 
@@ -266,7 +336,7 @@ auto ps   = math::prime_list(n);  // n 以下の素数一覧
 ```
 
 > **使う場面**: 複数の数について素数判定が必要な場合、素数の個数を数える問題
-> **計算量**: O(n) (どちらも `sieve_spf` の線形篩を使う)
+> **計算量**: O(n log log n)。区間ごとに篩うので、n = 1e7 でも L1 キャッシュに収まる
 
 ### factorize
 
@@ -276,7 +346,7 @@ auto f = math::factorize(12);
 ```
 
 > **使う場面**: 素因数の個数や種類を使う問題、約数の個数を求める問題（指数に +1 して掛け合わせる）
-> **計算量**: 1e6 までの因数は試し割りで取り、残りは Pollard's Rho で分解する（n ≤ 1e18）
+> **計算量**: 期待計算量 O(n^(1/4))。100 未満の因数は試し割りで取り、残りは Pollard's Rho で分解する
 
 `math::pollard(n)` は、合成数 n の 1 と n 以外の約数を 1 つ返す補助関数。
 
@@ -287,7 +357,7 @@ auto d = math::divisors(12);  // d = {1, 2, 3, 4, 6, 12}
 ```
 
 > **使う場面**: 約数全列挙、「n の約数についてすべて〜」という問題
-> **計算量**: O(√n)
+> **計算量**: 素因数分解に期待 O(n^(1/4))、約数の個数を d として並べ替えに O(d log d)
 
 ### extgcd
 
@@ -311,7 +381,7 @@ ll p = C.perm(n, k);          // nPk mod MOD、O(1)
 ```
 
 > **使う場面**: 場合の数の DP、確率や期待値の問題、二項係数を何度も使う問題
-> **注意**: `MOD` がデフォルト。問題によって `combination C(n, MOD998)` と指定可能
+> **注意**: `MOD` がデフォルト。問題によって `combination C(n, MOD998)` と指定可能。mod は n より大きく 2^32 未満の素数にする
 
 ### crt
 
@@ -333,8 +403,8 @@ ll s = math::floor_sum(n, m, a, b);
 
 ### euler_totient / euler_totient_table
 
-`euler_totient(n)` はオイラーのトーシェント関数 φ(n) を O(√n) で返す。
-`euler_totient_table(n)` は 0 から n までの φ を篩でまとめて求め、O(n log log n) で返す。
+`euler_totient(n)` は、素因数分解を使ってオイラーのトーシェント関数 φ(n) を期待 O(n^(1/4)) で返す。
+`euler_totient_table(n)` は、0 から n までの φ を線形篩でまとめて求め、O(n) で返す。
 
 ```cpp
 ll phi = math::euler_totient(n);
@@ -352,7 +422,7 @@ ll y = math::floor_div(-10, 3); // -4
 
 ### sieve_spf
 
-線形篩で最小素因数テーブルを O(n) で作る。多数の整数を素因数分解するときに使う。
+最小素因数テーブルを O(n log log n) で作る。多数の整数を素因数分解するときに使う。
 
 ```cpp
 auto spf = math::sieve_spf(n);
@@ -430,17 +500,20 @@ wuf.size(x);            // x が属する連結成分のサイズ
 
 ```cpp
 // 例1: 区間最小値 (RMQ)
-structure::SegTree<ll> seg(n, LINF, [](ll a, ll b){ return min(a, b); });
+structure::SegTree seg(n, LINF, [](ll a, ll b){ return min(a, b); });
 // 例2: 区間和
-structure::SegTree<ll> seg(n, 0LL, [](ll a, ll b){ return a + b; });
+structure::SegTree seg(n, 0LL, [](ll a, ll b){ return a + b; });
 // 例3: 区間最大値
-structure::SegTree<ll> seg(n, -LINF, [](ll a, ll b){ return max(a, b); });
-structure::SegTree<ll> seg(v, 0LL, [](ll a, ll b){ return a + b; }); // 配列から構築
+structure::SegTree seg(n, -LINF, [](ll a, ll b){ return max(a, b); });
+structure::SegTree seg(v, 0LL, [](ll a, ll b){ return a + b; }); // 配列から構築
 
 seg.update(i, val);  // i 番目を val に更新 (0-indexed)
 seg.query(l, r);     // [l, r) の演算結果
 seg.get(i);          // i 番目の値
 ```
+
+要素の型は渡した演算の戻り値の型から決まる。
+`SegTree<ll> seg(...)` と書いても動くが、演算を `std::function` 経由で呼ぶので遅くなる。
 
 > **使う場面**:
 >
@@ -457,7 +530,7 @@ seg.get(i);          // i 番目の値
 ```cpp
 // 例: 区間加算 + 区間最小値クエリ
 // f: min 演算、g: 加算を適用、h: 作用素の合成（加算同士は足し算）
-structure::LazySegTree<ll, ll> seg(
+structure::LazySegTree seg(
     n, LINF, 0LL,
     [](ll a, ll b){ return min(a, b); },  // f
     [](ll a, ll u){ return a + u; },      // g
@@ -466,6 +539,9 @@ structure::LazySegTree<ll, ll> seg(
 seg.update(l, r, x);  // [l, r) の全要素に x を加算
 seg.query(l, r);      // [l, r) の最小値
 ```
+
+`SegTree` と同じく、`LazySegTree<ll, ll>` と書くと `std::function` 経由になり遅くなる。
+g は区間全体の値に作用素を適用する。区間和に一様加算するときは、区間の長さも要素の型に含める。
 
 > **使う場面**:
 >
@@ -482,7 +558,7 @@ seg.query(l, r);      // [l, r) の最小値
 `l < r` の区間を渡す。
 
 ```cpp
-structure::SparseTable<ll> st(v, [](ll a, ll b){ return min(a, b); });
+structure::SparseTable st(v, [](ll a, ll b){ return min(a, b); });
 st.query(l, r);
 ```
 
@@ -602,6 +678,8 @@ auto I = Matrix<mint>::E(n);
 `Matrix<T>(vector<vector<T>>)` で 2 次元配列からも作れる。
 積は左の列数と右の行数が一致しないと、`pow` は正方行列でないと assert で止まる。
 
+`T` が `modint` のときは mod を取る回数を減らした専用の処理で積を計算する。
+
 > **計算量**: n 次正方行列の積 O(n^3)、k 乗 O(n^3 log k)
 
 ---
@@ -626,7 +704,7 @@ uint64_t combined = RollingHash::connect(h1, h2, len2);
 > - 回文判定（正順と逆順のハッシュを比較）
 > - 「同じ部分文字列が何種類あるか」（二分探索と組み合わせ）
 >
-> **注意**: 累乗のテーブル `power` は全インスタンスで共有する static メンバで、構築のたびに、その文字列の長さと base で作り直される。base が違うインスタンスを同時に使うと、先に構築したほうの `get` と `connect` は正しい値を返さない。同じ base でも、後から短い文字列で構築すると、先に構築したほうで長い区間を `get` したときにテーブルの範囲外を読む。
+> **注意**: 累乗のテーブル `power` は全インスタンスで共有する static メンバである。base が違うインスタンスを同時に使うと、先に構築したほうの `get` と `connect` は正しい値を返さない
 
 ---
 
@@ -640,6 +718,15 @@ auto sa = string_algo::suffix_array(s);
 auto lcp = string_algo::lcp_array(s, sa);
 auto rad = string_algo::manacher(s);  // '#' 挟み込み後の半径配列 (長さ 2n+1)
 ```
+
+| 関数 | 返す値 | 計算量 |
+| --- | --- | --- |
+| `z_algorithm(s)` | `z[i]` は `s` と `s[i..]` の最長共通接頭辞の長さ | O(n) |
+| `kmp_table(s)` | `pi[i]` は `s[0..i]` の接頭辞と接尾辞が一致する最大の長さ (全体は除く) | O(n) |
+| `kmp_search(text, pat)` | `pat` が現れる位置すべて。重なりも含む | O(n + m) |
+| `suffix_array(s)` | 接尾辞を辞書順に並べたときの開始位置 | O(n) |
+| `lcp_array(s, sa)` | 辞書順で隣り合う接尾辞の最長共通接頭辞の長さ (長さ n-1) | O(n) |
+| `manacher(s)` | `s` の文字と隙間を中心とする最長回文の長さ | O(n) |
 
 ---
 
@@ -662,7 +749,7 @@ auto dist = graph::dijkstra(g, s);  // dist[v] = s→v の最短距離（未到�
 > - グリッドでマス移動にコストがある問題
 > - 「K 回以内で到達できる最小コスト」(状態を (頂点, 残り回数) に拡張)
 >
-> **計算量**: O((V + E) log V)
+> **計算量**: O((V + E) log C)。C は最短距離の最大値。優先度付きキューには基数ヒープ `graph::RadixHeap` を使う
 > **注意**: 負の辺がある場合は使えない（ベルマンフォードを使う）
 
 ### BFS
@@ -678,7 +765,7 @@ auto dist01 = graph::bfs01(g01, s);  // 辺重み 0/1。g01[v] = {(u, w), ...}�
 > **使う場面**:
 >
 > - 迷路の最短手数
-> - 0-1 BFS（辺の重みが 0 か 1 の場合は deque で拡張）
+> - 0-1 BFS（辺の重みが 0 か 1 の場合は `bfs01` を使う）
 > - 連結成分の分類
 >
 > **計算量**: O(V + E)
@@ -747,10 +834,11 @@ auto [total, used] = graph::kruskal(n, edges);
 > - 「余分な辺を取り除いて木にする」
 >
 > **計算量**: O(E log E)
+> **注意**: `edges` はコスト順に並べ替えられる
 
 ### LCA (最小共通祖先)
 
-根付き木上で 2 頂点の最も深い共通祖先をダブリングで求める。
+根付き木上で 2 頂点の最も深い共通祖先を求める。DFS の行きがけ順の上に Sparse Table を作る。
 
 ```cpp
 // g: 無向隣接リスト（木）
@@ -766,7 +854,7 @@ int dep = lca.depth[v];      // v の深さ（根からの距離）
 > - 「u-v 間のパスの長さ」= `depth[u] + depth[v] - 2*depth[lca(u,v)]`
 > - BIT/SegTree と組み合わせたパスクエリ（Heavy-Light Decomposition の前段）
 >
-> **前計算**: O(n log n)、**クエリ**: O(log n)
+> **前計算**: O(n log n)、**クエリ**: O(1)
 
 ### bellman_ford
 
@@ -779,7 +867,7 @@ edges.eb(u, v, cost);
 auto dist = graph::bellman_ford(n, edges, s);
 ```
 
-> **計算量**: O(VE)
+> **計算量**: O(VE)。距離が変わらなくなった時点で打ち切る
 
 ### scc
 
@@ -799,7 +887,10 @@ Dinic 法で最大流を求める。
 graph::MaxFlow mf(n);
 mf.add_edge(u, v, cap);
 ll flow = mf.max_flow(s, t);
+// mf.level[v] >= 0 なら、v は最小カットの s 側にある
 ```
+
+> **計算量**: O(V^2 E)、二部マッチングでは O(E√V)
 
 ### EulerTour
 
@@ -823,6 +914,8 @@ auto [diam, uv] = graph::tree_diameter(g);  // 長さと両端の頂点
 
 ### TwoSat
 
+n 個の真偽値について、`x_i` か `x_j` の条件をすべて満たす割り当てを求める。
+
 ```cpp
 graph::TwoSat ts(n);
 ts.add_clause(i, true, j, false);  // x_i ∨ ¬x_j
@@ -830,6 +923,8 @@ if (ts.satisfiable()) {
     bool xi = ts.ans[i];
 }
 ```
+
+> **計算量**: 変数と条件の個数の合計に比例する
 
 ### MinCostFlow
 
@@ -841,6 +936,8 @@ graph::MinCostFlow mcf(n);
 mcf.add_edge(u, v, cap, cost);
 auto [flow, cost] = mcf.min_cost_flow(s, t, maxf);
 ```
+
+> **計算量**: 流す経路 1 本ごとに Dijkstra を 1 回
 
 ---
 
@@ -867,6 +964,15 @@ graph TD
     LCA["graph::LCA"]
     MODINT["modint / mint / mint998"]
     COMPRESS["Compress"]
+    SORT["fast_sort"]
+    BARRETT["math::Barrett"]
+    MONT["math::Montgomery"]
+    MULMOD["math::mul_mod"]
+    POLLARD["math::pollard"]
+    DIVS["math::divisors"]
+    PHI["math::euler_totient"]
+    SA["string_algo::suffix_array"]
+    HEAP["graph::RadixHeap"]
     CS["CumulativeSum"]
     CS2["CumulativeSum2D"]
     MATRIX["Matrix"]
@@ -886,11 +992,20 @@ graph TD
 
     KRUSKAL --> UF
     COMB --> POWMOD
-    ISPRIME --> POWMOD
+    COMB --> BARRETT
+    POWMOD --> BARRETT
+    POWMOD --> MULMOD
+    ISPRIME --> MONT
+    POLLARD --> MONT
     FACT --> ISPRIME
-    SIEVE --> SPF
-    PLIST --> SPF
+    FACT --> POLLARD
+    DIVS --> FACT
+    PHI --> FACT
+    SIEVE --> PLIST
     CRT --> EXTGCD
+    COMPRESS --> SORT
+    DIJKSTRA --> HEAP
+    MCF --> HEAP
     TWOSAT --> SCC
     DIAM --> BFS
 ```

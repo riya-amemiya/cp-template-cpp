@@ -24,6 +24,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from minify import minify
+
 
 DEFAULT_MACROS = {"LOCAL": False, "TESTING": False}
 
@@ -432,9 +434,15 @@ def extract_defined(text: str) -> set[str]:
         if m:
             extra.add(m.group(1))
         return extra
+    m = re.match(r"enum\b[^{;]*\{([^}]*)\}", s)
+    if m:
+        extra.update(re.findall(r"(?:^|,)\s*([A-Za-z_]\w*)", m.group(1)))
     m = re.match(r"(?:struct|class|enum(?:\s+class)?)\s+([A-Za-z_]\w*)", s)
     if m:
         extra.add(m.group(1))
+    if m or extra:
+        return extra
+    if re.match(r"[^{;=]*\boperator\b", s):
         return extra
     # 関数: 最初のトップレベル (
     angle = 0
@@ -459,6 +467,8 @@ def extract_defined(text: str) -> set[str]:
             paren = max(0, paren - 1)
         elif c in "{;" and angle == 0 and paren == 0:
             break
+        elif c == "=" and angle == 0 and paren == 0:
+            break
         i += 1
     # 配列 / 変数
     m = re.search(
@@ -469,7 +479,13 @@ def extract_defined(text: str) -> set[str]:
         extra.add(m.group(1))
         if m.group(2):
             extra.add(m.group(2))
-    return extra
+    flat, nested = s, 1
+    while nested:
+        flat, nested = re.subn(r"<[^<>()\[\]{}]*>|\([^()]*\)|\[[^\[\]]*\]|\{[^{}]*\}", " ", flat)
+    for declarator in flat.rstrip("; \n").split(","):
+        names = IDENT_RE.findall(declarator.split("=")[0])
+        extra.update(names[-1:])
+    return extra - KEYWORDS
 
 
 def _ident_before(s: str, i: int) -> str | None:
@@ -700,11 +716,16 @@ def _unit_from_chunk(chunk: str, ns: tuple[str, ...]) -> Unit:
     keep_always = False
     is_root = "main" in defined
     stripped = mask_comments_and_strings(chunk).strip()
-    if stripped.startswith("#include"):
+    if re.match(r"#\s*(include|pragma)\b", stripped):
         keep_always = True
     if re.match(r"using\s+namespace\s+", stripped):
         keep_always = True
         is_root = False
+    # An operator or a specialization is used without its name in the source.
+    if stripped and not stripped.startswith("#") and not defined:
+        keep_always = True
+    if re.match(r"template\s*<\s*>", stripped):
+        keep_always = True
     return Unit(
         text=chunk,
         defined=defined,
@@ -763,6 +784,8 @@ def emit(units: list[Unit]) -> str:
             nxt = u.ns[len(current)]
             parts.append(f"\nnamespace {nxt} {{\n")
             current += (nxt,)
+        if parts and not parts[-1].endswith("\n"):
+            parts.append("\n")
         parts.append(u.text)
     _close_ns(parts, current, ())
     text = "".join(parts)
@@ -778,6 +801,21 @@ def strip_source(source: str, macros: dict[str, bool] | None = None) -> str:
     units = split_units(expanded)
     kept = shake(units)
     return emit(kept)
+
+
+def removable_namespaces(source: str) -> dict[str, set[str]]:
+    """Maps each namespace that holds only functions, types and aliases to the
+    names it declares."""
+    names: dict[str, set[str]] = {}
+    skipped: set[str] = set()
+    for u in split_units(source):
+        if not u.ns:
+            continue
+        names.setdefault(u.ns[0], set()).update(u.defined)
+        text = mask_comments_and_strings(u.text).strip()
+        if len(u.ns) > 1 or not ("{" in text or re.match(r"using\b|template\b", text)):
+            skipped.add(u.ns[0])
+    return {name: declared for name, declared in names.items() if name not in skipped}
 
 
 def is_complete_source(text: str) -> bool:
@@ -847,7 +885,8 @@ def main(argv: list[str] | None = None) -> int:
     project_root = script_dir.parent
     src_path = Path(args.source).resolve() if args.source else None
     original = load_source(src_path, project_root)
-    result = strip_source(original)
+    stripped = strip_source(original)
+    result = minify(stripped, removable_namespaces(stripped))
 
     show_stats = not args.no_stats
     if show_stats:

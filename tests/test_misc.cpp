@@ -58,20 +58,19 @@ TEST(CumulativeSum2D_basic) {
   // 4 5 6
   // 7 8 9
   for (int i = 0; i < 3; i++)
-    for (int j = 0; j < 3; j++)
-      cs.add(i, j, i * 3 + j + 1);
+    for (int j = 0; j < 3; j++) cs.add(i, j, i * 3 + j + 1);
   cs.build();
-  ASSERT_EQ(cs.sum(0, 0, 3, 3), 45LL); // all
-  ASSERT_EQ(cs.sum(0, 0, 1, 1), 1LL);  // top-left
-  ASSERT_EQ(cs.sum(1, 1, 3, 3), 28LL); // 5+6+8+9
-  ASSERT_EQ(cs.sum(0, 0, 2, 2), 12LL); // 1+2+4+5
+  ASSERT_EQ(cs.sum(0, 0, 3, 3), 45LL);  // all
+  ASSERT_EQ(cs.sum(0, 0, 1, 1), 1LL);   // top-left
+  ASSERT_EQ(cs.sum(1, 1, 3, 3), 28LL);  // 5+6+8+9
+  ASSERT_EQ(cs.sum(0, 0, 2, 2), 12LL);  // 1+2+4+5
 }
 
 TEST(binary_search_left) {
   // Find minimum x in [0, 100] where x*x >= 50
   auto f = [](ll x) { return x * x >= 50; };
   ll ans = binary_search::binary_search_left(100LL, 0LL, f);
-  ASSERT_EQ(ans, 8LL); // 8*8=64 >= 50, 7*7=49 < 50
+  ASSERT_EQ(ans, 8LL);  // 8*8=64 >= 50, 7*7=49 < 50
 }
 
 TEST(binary_search_right) {
@@ -81,7 +80,7 @@ TEST(binary_search_right) {
   // ng=100 (known f=true), ok=0 (known f=false)
   auto f = [](ll x) { return x * x >= 50; };
   ll ans = binary_search::binary_search_right(100LL, 0LL, f);
-  ASSERT_EQ(ans, 7LL); // 7*7=49 < 50, 8*8=64 >= 50
+  ASSERT_EQ(ans, 7LL);  // 7*7=49 < 50, 8*8=64 >= 50
 }
 
 TEST(binary_search_real) {
@@ -106,8 +105,8 @@ TEST(Matrix_pow) {
   // [[1,1],[1,0]]^n gives fib(n+1), fib(n)
   Matrix<ll> fib({{1, 1}, {1, 0}});
   auto f10 = fib.pow(10);
-  ASSERT_EQ(f10[0][1], 55LL); // fib(10) = 55
-  ASSERT_EQ(f10[1][1], 34LL); // fib(9) = 34
+  ASSERT_EQ(f10[0][1], 55LL);  // fib(10) = 55
+  ASSERT_EQ(f10[1][1], 34LL);  // fib(9) = 34
 }
 
 TEST(Matrix_identity) {

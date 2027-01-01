@@ -69,7 +69,7 @@ TEST(combination) {
   ASSERT_EQ(comb(10, 0), 1LL);
   ASSERT_EQ(comb(10, 10), 1LL);
   ASSERT_EQ(comb(5, 3), 10LL);
-  ASSERT_EQ(comb(3, 5), 0LL); // k > n
+  ASSERT_EQ(comb(3, 5), 0LL);  // k > n
 
   ASSERT_EQ(comb.perm(5, 2), 20LL);
   ASSERT_EQ(comb.perm(5, 0), 1LL);
@@ -97,7 +97,7 @@ TEST(euler_totient) {
   ASSERT_EQ(math::euler_totient(2), 1LL);
   ASSERT_EQ(math::euler_totient(6), 2LL);
   ASSERT_EQ(math::euler_totient(12), 4LL);
-  ASSERT_EQ(math::euler_totient(7), 6LL); // 素数
+  ASSERT_EQ(math::euler_totient(7), 6LL);  // 素数
 }
 
 TEST(euler_totient_table) {
@@ -123,7 +123,7 @@ TEST(ceil_floor_div) {
 
 TEST(is_prime_64bit) {
   ASSERT_TRUE(math::is_prime(998244353));
-  ASSERT_FALSE(math::is_prime(91)); // 7*13
+  ASSERT_FALSE(math::is_prime(91));  // 7*13
   ASSERT_FALSE(math::is_prime(3215031751LL));
   ASSERT_TRUE(math::is_prime((1LL << 61) - 1));
 }
