@@ -950,12 +950,13 @@ vector<ll> euler_totient_table(int n) {
       primes.push_back(i);
     }
     for (int p : primes) {
-      if ((ll)p * i > n) break;
+      ll j = (ll)p * i;
+      if (j > n) break;
       if (i % p == 0) {
-        phi[p * i] = phi[i] * p;
+        phi[j] = phi[i] * p;
         break;
       }
-      phi[p * i] = phi[i] * (p - 1);
+      phi[j] = phi[i] * (p - 1);
     }
   }
   return phi;
