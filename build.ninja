@@ -9,7 +9,13 @@ rule compile_test
   command = $cxx $cxxflags -DTESTING -o $out $in
   description = Compiling test $out
 
+rule minify
+  command = python3 tools/strip.py $in -o $out
+  description = Minifying $out
+
 build main.out: compile main.cpp
+
+build submission.cpp: minify main.cpp | tools/strip.py tools/minify.py
 
 build tests/test_math.out: compile_test tests/test_math.cpp | main.cpp
 build tests/test_structure.out: compile_test tests/test_structure.cpp | main.cpp
@@ -20,4 +26,4 @@ build tests/test_misc.out: compile_test tests/test_misc.cpp | main.cpp
 
 build tests: phony tests/test_math.out tests/test_structure.out tests/test_graph.out tests/test_string.out tests/test_modint.out tests/test_misc.out
 
-default main.out
+default main.out submission.cpp

@@ -52,10 +52,10 @@ TEST(UnionFind_basic) {
 
 TEST(WeightedUnionFind_basic) {
   structure::WeightedUnionFind<ll> wuf(4);
-  wuf.unite(0, 1, 3); // weight(1) - weight(0) = 3
-  wuf.unite(1, 2, 5); // weight(2) - weight(1) = 5
+  wuf.unite(0, 1, 3);  // weight(1) - weight(0) = 3
+  wuf.unite(1, 2, 5);  // weight(2) - weight(1) = 5
   ASSERT_TRUE(wuf.same(0, 2));
-  ASSERT_EQ(wuf.diff(0, 2), 8LL); // weight(2) - weight(0) = 8
+  ASSERT_EQ(wuf.diff(0, 2), 8LL);  // weight(2) - weight(0) = 8
   ASSERT_EQ(wuf.diff(0, 1), 3LL);
   ASSERT_FALSE(wuf.same(0, 3));
 }
@@ -75,12 +75,12 @@ TEST(SegTree_min) {
 
 TEST(LazySegTree_range_assign_range_min) {
   // Range assign, range min
-  const ll NONE = LINF + 1; // lazy identity
+  const ll NONE = LINF + 1;  // lazy identity
   int n = 5;
   structure::LazySegTree<ll, ll> seg(
-      n, LINF, NONE, [](ll a, ll b) { return min(a, b); },     // f: merge
-      [](ll a, ll b) -> ll { return b == LINF + 1 ? a : b; },  // g: apply
-      [](ll a, ll b) -> ll { return b == LINF + 1 ? a : b; }); // h: compose
+      n, LINF, NONE, [](ll a, ll b) { return min(a, b); },      // f: merge
+      [](ll a, ll b) -> ll { return b == LINF + 1 ? a : b; },   // g: apply
+      [](ll a, ll b) -> ll { return b == LINF + 1 ? a : b; });  // h: compose
 
   // 各要素をセット
   seg.update(0, 1, 3);
@@ -94,7 +94,7 @@ TEST(LazySegTree_range_assign_range_min) {
 
   // 区間 [1,4) を 10 に更新
   seg.update(1, 4, 10);
-  ASSERT_EQ(seg.query(0, 5), 3LL); // min(3, 10, 10, 10, 5) = 3
+  ASSERT_EQ(seg.query(0, 5), 3LL);  // min(3, 10, 10, 10, 5) = 3
   ASSERT_EQ(seg.query(1, 4), 10LL);
 }
 

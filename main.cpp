@@ -1,61 +1,96 @@
+#pragma GCC optimize("O3")
 #include <bits/stdc++.h>
+#include <unistd.h>
 
 #include <cassert>
 using namespace std;
 
-// 型エイリアス
-using ll = long long;
-using ld = long double;
-using ull = unsigned long long;
-using pii = pair<int, int>;
-using pll = pair<ll, ll>;
-using vi = vector<int>;
-using vl = vector<ll>;
-using vvi = vector<vector<int>>;
-using vvl = vector<vector<ll>>;
-using vb = vector<bool>;
-using vvb = vector<vector<bool>>;
-using vs = vector<string>;
-using vpii = vector<pii>;
-using vpll = vector<pll>;
-using vld = vector<ld>;
-using vull = vector<ull>;
+/// Forces inlining of tiny hot functions even where the optimizer's own limits
+/// would stop it (for example inside a huge `main`).
+#define INLINE [[gnu::always_inline]] inline
 
-// 定数
-constexpr int INF = 1e9;
-constexpr ll LINF = 1e18;
-constexpr int MOD = 1e9 + 7;
-constexpr int MOD998 = 998244353;
-constexpr double PI = M_PI;
-constexpr double EPS = 1e-9;
+// Type aliases
+using ll = long long;              ///< 64-bit signed integer
+using ld = long double;            ///< extended precision floating point
+using ull = unsigned long long;    ///< 64-bit unsigned integer
+using pii = pair<int, int>;        ///< pair of int
+using pll = pair<ll, ll>;          ///< pair of ll
+using vi = vector<int>;            ///< 1D array of int
+using vl = vector<ll>;             ///< 1D array of ll
+using vvi = vector<vector<int>>;   ///< 2D array of int
+using vvl = vector<vector<ll>>;    ///< 2D array of ll
+using vb = vector<bool>;           ///< 1D array of bool
+using vvb = vector<vector<bool>>;  ///< 2D array of bool
+using vs = vector<string>;         ///< 1D array of string
+using vpii = vector<pii>;          ///< 1D array of pii
+using vpll = vector<pll>;          ///< 1D array of pll
+using vld = vector<ld>;            ///< 1D array of ld
+using vull = vector<ull>;          ///< 1D array of ull
 
-// グリッド探索用の方向配列
+// Constants
+constexpr int INF = 1e9;           ///< infinity for int (INF + INF fits in int)
+constexpr ll LINF = 1e18;          ///< infinity for ll (LINF + LINF fits in ll)
+constexpr int MOD = 1e9 + 7;       ///< prime modulus used by `mint`
+constexpr int MOD998 = 998244353;  ///< NTT-friendly prime used by `mint998`
+constexpr double PI = M_PI;        ///< circle constant
+constexpr double EPS = 1e-9;       ///< tolerance: `abs(a - b) < EPS`
+
+/// Row offsets of the 4 neighbors in a grid. Use together with `dy4`.
+/// @code
+/// rep(d, 4) { int ni = i + dx4[d], nj = j + dy4[d]; }
+/// @endcode
 constexpr int dx4[] = {0, 1, 0, -1};
+/// Column offsets of the 4 neighbors in a grid.
 constexpr int dy4[] = {1, 0, -1, 0};
+/// Row offsets of the 8 neighbors including diagonals. Use with `dy8`.
 constexpr int dx8[] = {0, 1, 1, 1, 0, -1, -1, -1};
+/// Column offsets of the 8 neighbors including diagonals.
 constexpr int dy8[] = {1, 1, 0, -1, -1, -1, 0, 1};
 
-// マクロ
+/// Loop over i = 0, 1, ..., n - 1.
 #define rep(i, n) for (int i = 0; i < (int)(n); ++i)
+/// Loop over i = 1, 2, ..., n.
 #define rep1(i, n) for (int i = 1; i <= (int)(n); ++i)
+/// Loop over i = a, a + 1, ..., b - 1.
 #define rep2(i, a, b) for (int i = (int)(a); i < (int)(b); ++i)
+/// Loop over i = n - 1, n - 2, ..., 0.
 #define rrep(i, n) for (int i = (int)(n) - 1; i >= 0; --i)
+/// Loop over i = n, n - 1, ..., 1.
 #define rrep1(i, n) for (int i = (int)(n); i >= 1; --i)
+/// Loop over every element of a container by reference.
 #define fore(i, a) for (auto& i : a)
+/// Iterator range of a whole container: `sort(all(v))`.
 #define all(v) (v).begin(), (v).end()
+/// Reversed iterator range of a whole container: `sort(rall(v))`.
 #define rall(v) (v).rbegin(), (v).rend()
+/// Container size as a signed int.
 #define sz(x) ((int)(x).size())
+/// Shorthand for push_back: `v.pb(x)`.
 #define pb push_back
+/// Shorthand for emplace_back: `g[u].eb(v, cost)`.
 #define eb emplace_back
+/// Shorthand for make_pair: `mp(a, b)`.
 #define mp make_pair
+/// Shorthand for the first element of a pair: `p.fi`.
 #define fi first
+/// Shorthand for the second element of a pair: `p.se`.
 #define se second
+/// Newline without a flush. Write `cout << flush` in interactive problems.
 #define endl '\n'
-#define Sort(v) sort(all(v))
+/// Sorts a container in ascending order. See `fast_sort`.
+#define Sort(v) fast_sort(v)
+/// Reverses a container in place.
 #define Reverse(v) reverse(all(v))
+/// Removes adjacent duplicates. Call `Sort(v)` first to remove all duplicates.
 #define Unique(v) v.erase(unique(all(v)), v.end())
 
-// デバッグマクロ
+/// @def debug(...)
+/// Prints the expressions and their values to stderr when compiled with
+/// `-DLOCAL`, and expands to nothing otherwise. Supports pair, vector, set,
+/// map, multiset and deque, nested in any combination.
+/// @code
+/// debug(x, v);  // [x, v]: 1, [1, 2, 3]
+/// @endcode
 #ifdef LOCAL
 template <typename T, typename U>
 ostream& operator<<(ostream& os, const pair<T, U>& p) {
@@ -124,57 +159,274 @@ void debug_out(Head H, Tail... T) {
 #define debug(...) (void)0
 #endif
 
-// chmin/chmax
+/// @brief Updates `a` to `b` when `b` is smaller.
+/// @return true when `a` changed.
+/// @code
+/// if (chmin(dist[u], dist[v] + cost)) que.push(u);
+/// @endcode
 template <typename T>
-bool chmin(T& a, const T& b) {
-  if (a > b) {
+INLINE bool chmin(T& a, const T& b) {
+  bool r = b < a;
+  if constexpr (is_arithmetic_v<T>)
+    a = r ? b : a;
+  else if (r)
     a = b;
-    return true;
-  }
-  return false;
-}
-template <typename T>
-bool chmax(T& a, const T& b) {
-  if (a < b) {
-    a = b;
-    return true;
-  }
-  return false;
+  return r;
 }
 
-// 入出力の高速化
-struct FastStdinBuf : std::streambuf {
-  static constexpr size_t SZ = 1 << 20;
-  std::vector<char> buf;
-  FastStdinBuf() : buf(SZ) { setg(buf.data(), buf.data(), buf.data()); }
+/// @brief Updates `a` to `b` when `b` is larger.
+/// @return true when `a` changed.
+template <typename T>
+INLINE bool chmax(T& a, const T& b) {
+  bool r = a < b;
+  if constexpr (is_arithmetic_v<T>)
+    a = r ? b : a;
+  else if (r)
+    a = b;
+  return r;
+}
+
+/// @brief Sorts a container in ascending order.
+///
+/// A vector of 32-bit or 64-bit integers with more than 1000 elements goes
+/// through an LSD radix sort. Everything else falls back to `std::sort`.
+/// @note O(n) for the radix sort, O(n log n) otherwise.
+template <typename C>
+void fast_sort(C& v) {
+  using T = typename C::value_type;
+  if constexpr (is_same_v<C, vector<T>> && is_integral_v<T> && sizeof(T) >= 4) {
+    if (v.size() > 1000) {
+      using U = make_unsigned_t<T>;
+      constexpr int W = sizeof(T) * 8, B = 11, K = (W + B - 1) / B;
+      auto digit = [](T x, int k) {
+        constexpr U sign = is_signed_v<T> ? U(1) << (W - 1) : 0;
+        return (U(x) ^ sign) >> (k * B) & ((1 << B) - 1);
+      };
+      vector<array<int, 1 << B>> cnt(K);
+      for (T x : v)
+        for (int k = 0; k < K; k++) cnt[k][digit(x, k)]++;
+      vector<T> w(v.size());
+      for (int k = 0; k < K; k++) {
+        auto& c = cnt[k];
+        if (c[digit(v[0], k)] == (int)v.size()) continue;
+        int pos = 0;
+        for (int& x : c) pos += exchange(x, pos);
+        for (T x : v) w[c[digit(x, k)]++] = x;
+        v.swap(w);
+      }
+      return;
+    }
+  }
+  sort(all(v));
+}
+
+/// @brief Buffered reader that replaces `cin`.
+///
+/// Numbers, characters and strings are parsed straight from the buffer. Every
+/// other use (`getline`, `cin.peek()`, `while (cin >> x)`, `operator>>` for
+/// your own types) works as usual because the type derives from `istream`.
+/// @note Do not mix with `scanf` or `getchar`.
+struct FastIn final : private streambuf, public istream {
+  char buf[65544];  // eight zero bytes follow the data and stop every scan
+
+  FastIn() : istream(this) { setg(buf, buf, buf); }
+
+  /// @brief Refills the buffer. Returns as soon as some input is available.
   int underflow() override {
-    size_t nread = std::fread(buf.data(), 1, SZ, stdin);
-    if (nread == 0) return traits_type::eof();
-    setg(buf.data(), buf.data(), buf.data() + nread);
-    return traits_type::to_int_type(*gptr());
+    int n = max<int>(::read(0, buf, sizeof buf - 8), 0);
+    memset(buf + n, 0, 8);
+    setg(buf, buf, buf + n);
+    return n ? (unsigned char)*buf : EOF;
+  }
+
+  template <typename T>
+    requires(is_arithmetic_v<T> || is_same_v<T, string>)
+  FastIn& operator>>(T& x) {
+    char* p = gptr();
+    auto refill = [&] {
+      if (p < egptr()) return false;
+      p = buf;
+      return underflow() != EOF;
+    };
+    while ((unsigned char)*p <= ' ') {
+      if (p < egptr())
+        p++;
+      else if (!refill()) {
+        (istream&)*this >> x;  // sets eofbit and failbit
+        return *this;
+      }
+    }
+    auto word = [&](string& s) {
+      do {
+        char* l = p;
+        while ((unsigned char)*p > ' ') p++;
+        s.append(l, p);
+      } while (refill());
+    };
+    if constexpr (is_same_v<T, string>) {
+      x.clear();
+      word(x);
+    } else if constexpr (is_floating_point_v<T>) {
+      string s;
+      word(s);
+      from_chars(s.data(), s.data() + s.size(), x);
+    } else if constexpr (sizeof(T) > 1 || is_same_v<T, bool>) {
+      bool neg = *p == '-';
+      p += neg;
+      conditional_t<sizeof(T) <= 8, ull, __uint128_t> v = 0;
+      do {
+        while (true) {
+          ull w;  // eight digits at a time
+          memcpy(&w, p, 8);
+          w ^= 0x3030303030303030;
+          if (((w + 0x0606060606060606) | w) & 0xF0F0F0F0F0F0F0F0) break;
+          w = w * 10 + (w >> 8);
+          w = (w & 0xFF000000FF) * 0xF424000000064 +
+              (w >> 16 & 0xFF000000FF) * 0x271000000001;
+          v = v * 100000000 + (w >> 32);
+          p += 8;
+        }
+        for (; (unsigned)(*p - '0') < 10; p++) v = v * 10 + (*p - '0');
+      } while (refill());
+      x = neg ? -v : v;
+    } else
+      x = *p++;
+    setg(buf, p, egptr());
+    return *this;
+  }
+
+  /// @brief Applies a manipulator such as `ws`.
+  FastIn& operator>>(istream& (*f)(istream&)) {
+    f(*this);
+    return *this;
   }
 };
-void fastio() {
-  ios::sync_with_stdio(false);
-  cin.tie(nullptr);
-  static FastStdinBuf inbuf;
-  cin.rdbuf(&inbuf);
-  cout << fixed << setprecision(20);
-}
+FastIn fast_in;
+#define cin fast_in
 
-// 入力ヘルパー
+/// @brief Buffered writer that replaces `cout`.
+///
+/// Integers, characters, strings, and floating point numbers in `fixed`
+/// notation are formatted straight into the buffer. Manipulators and
+/// `operator<<` for your own types work as usual because the type derives from
+/// `ostream`. The buffer is written when it is full, on `flush` and at exit.
+/// @note Do not mix with `printf` or `puts`.
+struct FastOut final : private streambuf, public ostream {
+  char buf[65536];
+
+  FastOut() : ostream(this) { setp(buf, buf + sizeof buf); }
+  ~FastOut() { sync(); }
+
+  /// @brief Writes the buffer to stdout.
+  int sync() override {
+    char* p = pbase();
+    for (int k; p < pptr() && (k = ::write(1, p, pptr() - p)) > 0;) p += k;
+    setp(buf, buf + sizeof buf);
+    return 0;
+  }
+
+  int overflow(int c) override {
+    sync();
+    return c == EOF ? 0 : sputc(c);
+  }
+
+  /// @brief Writes an integer without leading zeros.
+  void put_integer(ull v, bool neg) {
+    if (epptr() - pptr() < 32) sync();
+    char* p = pptr();
+    *p = '-';
+    p += neg;
+    if (neg) v = -v;
+    // Converts v < 10^8 to eight digits at once and drops `skip` of them.
+    auto put = [&](ull v, bool head) {
+      v = v / 10000 | v % 10000 << 32;
+      ull h = (v * 10486 >> 20) & 0x7F0000007F;
+      v = h | (v - h * 100) << 16;
+      h = (v * 103 >> 10) & 0xF000F000F000F;
+      v = h | (v - h * 10) << 8;
+      int skip = head ? __builtin_ctzll(v | 1ull << 56) & 56 : 0;
+      v = (v | 0x3030303030303030) >> skip;
+      memcpy(p, &v, 8);
+      p += 8 - skip / 8;
+    };
+    constexpr ull E = 100000000;
+    if (v >= E * E)
+      put(v / E / E, true), put(v / E % E, false);
+    else if (v >= E)
+      put(v / E, true);
+    put(v % E, v < E);
+    pbump(p - pptr());
+  }
+
+  template <typename T>
+    requires(is_convertible_v<const T&, string_view> ||
+             requires(ostream& o, const T& x) { o.operator<<(x); })
+  FastOut& operator<<(const T& x) {
+    auto standard = [&] { (ostream&)*this << x; };
+    if (width() || (flags() | fixed) != (fixed | dec | skipws))
+      standard();
+    else if constexpr (is_convertible_v<const T&, string_view>) {
+      string_view s(x);
+      if ((int)s.size() <= epptr() - pptr()) {
+        memcpy(pptr(), s.data(), s.size());
+        pbump(s.size());
+      } else
+        sputn(s.data(), s.size());
+    } else if constexpr (is_same_v<T, char>)
+      sputc(x);
+    else if constexpr (is_integral_v<T> && !is_same_v<T, bool>)
+      sizeof(T) > 1 ? put_integer(x, x < 0) : standard();
+    else if constexpr (is_floating_point_v<T>) {
+      if (flags() & fixed) {
+        if (epptr() - pptr() < 8192) sync();
+        auto r = to_chars(pptr(), epptr(), x, chars_format::fixed, precision());
+        pbump(r.ptr - pptr());
+      } else
+        standard();
+    } else
+      standard();
+    return *this;
+  }
+
+  /// @brief Applies a manipulator such as `flush`.
+  FastOut& operator<<(ostream& (*f)(ostream&)) {
+    f(*this);
+    return *this;
+  }
+};
+FastOut fast_out;
+#define cout fast_out
+
+/// @brief Sets the output format: floating point numbers in fixed notation with
+/// 20 digits after the decimal point. Call it at the top of `main`.
+void fastio() { cout << fixed << setprecision(20); }
+
+/// @brief Reads one value.
+/// @code
+/// auto n = input<int>();
+/// @endcode
 template <typename T>
 T input() {
   T x;
   cin >> x;
   return x;
 }
+
+/// @brief Reads n values.
+/// @code
+/// auto a = input_vec<ll>(n);
+/// @endcode
 template <typename T>
 vector<T> input_vec(int n) {
   vector<T> v(n);
   for (auto& x : v) cin >> x;
   return v;
 }
+
+/// @brief Reads an n x m grid.
+/// @code
+/// auto g = input_vec2<int>(n, m);
+/// @endcode
 template <typename T>
 vector<vector<T>> input_vec2(int n, int m) {
   vector<vector<T>> v(n, vector<T>(m));
@@ -183,37 +435,43 @@ vector<vector<T>> input_vec2(int n, int m) {
   return v;
 }
 
-// TUNING: クイック入力マクロ
-inline void input_from_cin() {}
-template <typename Head, typename... Tail>
-inline void input_from_cin(Head& head, Tail&... tail) {
-  cin >> head;
-  input_from_cin(tail...);
+/// @brief Reads any number of variables. Used by the macros below.
+template <typename... T>
+INLINE void input_from_cin(T&... x) {
+  (cin >> ... >> x);
 }
+/// Declares int variables and reads them: `INT(n, m);`
 #define INT(...)   \
   int __VA_ARGS__; \
   input_from_cin(__VA_ARGS__)
+/// Declares ll variables and reads them: `LL(a, b);`
 #define LL(...)   \
   ll __VA_ARGS__; \
   input_from_cin(__VA_ARGS__)
+/// Declares string variables and reads them: `STR(s, t);`
 #define STR(...)      \
   string __VA_ARGS__; \
   input_from_cin(__VA_ARGS__)
+/// Declares char variables and reads them: `CHR(c);`
 #define CHR(...)    \
   char __VA_ARGS__; \
   input_from_cin(__VA_ARGS__)
+/// Declares double variables and reads them: `DBL(x, y);`
 #define DBL(...)      \
   double __VA_ARGS__; \
   input_from_cin(__VA_ARGS__)
+/// Declares a vector and reads it: `VEC(ll, a, n);`
 #define VEC(type, name, size) \
   vector<type> name(size);    \
   for (auto& _x : name) cin >> _x
+/// Declares an h x w grid and reads it: `VEC2(int, g, h, w);`
 #define VEC2(type, name, h, w)                   \
   vector<vector<type>> name(h, vector<type>(w)); \
   for (auto& _r : name)                          \
     for (auto& _x : _r) cin >> _x
 
-// 出力ヘルパー
+/// @brief Prints a vector and a newline.
+/// @param sep Separator. Use `"\n"` to print one element per line.
 template <typename T>
 void print_vec(const vector<T>& v, const string& sep = " ") {
   for (int i = 0; i < (int)v.size(); i++) {
@@ -223,13 +481,19 @@ void print_vec(const vector<T>& v, const string& sep = " ") {
   cout << '\n';
 }
 
-// TUNING: Yes/No 出力ヘルパー
+/// @brief Prints `Yes` when b is true and `No` otherwise.
 inline void Yes(bool b = true) { cout << (b ? "Yes" : "No") << '\n'; }
+/// @brief Prints `No`.
 inline void No() { Yes(false); }
+/// @brief Prints `YES` when b is true and `NO` otherwise.
 inline void YES(bool b = true) { cout << (b ? "YES" : "NO") << '\n'; }
+/// @brief Prints `NO`.
 inline void NO() { YES(false); }
 
-// 2次元ベクトルの初期化
+/// @brief Builds an n x m vector filled with x.
+/// @code
+/// auto dp = vv<ll>(n, m, LINF);
+/// @endcode
 template <typename T>
 vector<vector<T>> vv(int n, int m, T x = T()) {
   return vector<vector<T>>(n, vector<T>(m, x));
@@ -237,190 +501,306 @@ vector<vector<T>> vv(int n, int m, T x = T()) {
 
 // @begin modint
 // @exports modint mint mint998
-// modint構造体
+/// @brief Integer modulo the prime MOD_.
+///
+/// Supports `+ - * /`, comparison, `cin` and `cout`.
+/// @tparam MOD_ Modulus below 2^31.
+/// @code
+/// mint a = 3, b = 5;
+/// mint c = a * b + a.pow(10);
+/// @endcode
+/// @warning `x` is 32 bits wide. Write `(ll)a.x * k` to multiply it as an
+/// ordinary integer.
 template <int MOD_>
 struct modint {
   static constexpr int MOD = MOD_;
-  ll x;
-  modint(ll x_ = 0) {
-    if (x_ < 0) {
-      x = x_ % MOD;
-      if (x < 0) x += MOD;
-    } else if (x_ >= MOD) {
-      x = x_ % MOD;
-    } else {
-      x = x_;
+  unsigned x;  ///< representative in [0, MOD)
+
+  INLINE modint(ll v = 0) {
+    if ((ull)v >= MOD) {
+      v %= MOD;
+      if (v < 0) v += MOD;
     }
+    x = v;
   }
-  modint operator-() const { return modint(-x); }
-  modint& operator+=(const modint& a) {
-    if ((x += a.x) >= MOD) x -= MOD;
+
+  INLINE modint operator-() const { return modint() -= *this; }
+  INLINE modint& operator+=(const modint& a) {
+    x += a.x;
+    x = x >= MOD ? x - MOD : x;
     return *this;
   }
-  modint& operator-=(const modint& a) {
-    if ((x += MOD - a.x) >= MOD) x -= MOD;
+  INLINE modint& operator-=(const modint& a) {
+    x = x < a.x ? x - a.x + MOD : x - a.x;
     return *this;
   }
-  modint& operator*=(const modint& a) {
-    x = x * a.x % MOD;
+  INLINE modint& operator*=(const modint& a) {
+    x = (ull)x * a.x % MOD;
     return *this;
   }
-  modint& operator/=(const modint& a) { return *this *= a.inv(); }
-  modint operator+(const modint& a) const { return modint(*this) += a; }
-  modint operator-(const modint& a) const { return modint(*this) -= a; }
-  modint operator*(const modint& a) const { return modint(*this) *= a; }
-  modint operator/(const modint& a) const { return modint(*this) /= a; }
+  INLINE modint& operator/=(const modint& a) { return *this *= a.inv(); }
+  INLINE modint operator+(const modint& a) const { return modint(*this) += a; }
+  INLINE modint operator-(const modint& a) const { return modint(*this) -= a; }
+  INLINE modint operator*(const modint& a) const { return modint(*this) *= a; }
+  INLINE modint operator/(const modint& a) const { return modint(*this) /= a; }
+
+  /// @brief Returns the n-th power (n >= 0) in O(log n).
   modint pow(ll n) const {
-    modint ret(1), mul(x);
-    while (n > 0) {
+    modint ret(1), mul(*this);
+    for (; n > 0; n >>= 1) {
       if (n & 1) ret *= mul;
       mul *= mul;
-      n >>= 1;
     }
     return ret;
   }
-  modint inv() const { return pow(MOD - 2); }
-  bool operator==(const modint& a) const { return x == a.x; }
-  bool operator!=(const modint& a) const { return x != a.x; }
-  bool operator<(const modint& a) const { return x < a.x; }
-  friend ostream& operator<<(ostream& os, const modint& a) { return os << a.x; }
-  friend istream& operator>>(istream& is, modint& a) {
-    ll t;
+
+  /// @brief Returns the multiplicative inverse in O(log MOD).
+  modint inv() const {
+    int a = x, b = MOD, u = 1, v = 0;
+    while (b) {
+      int t = a / b;
+      swap(a -= t * b, b);
+      swap(u -= t * v, v);
+    }
+    return u;
+  }
+
+  auto operator<=>(const modint&) const = default;
+  template <typename S>
+  friend S& operator<<(S& os, const modint& a) {
+    os << a.x;
+    return os;
+  }
+  template <typename S>
+  friend S& operator>>(S& is, modint& a) {
+    ll t = 0;
     is >> t;
-    a = modint(t);
+    a = t;
     return is;
   }
 };
-using mint = modint<MOD>;
-using mint998 = modint<MOD998>;
+using mint = modint<MOD>;        ///< modint for 10^9 + 7
+using mint998 = modint<MOD998>;  ///< modint for 998244353
 // @end modint
 
 // @begin math
-// @exports pow_mod is_prime miller_rabin sieve_spf sieve prime_list factorize
-// divisors extgcd combination crt floor_sum euler_totient euler_totient_table
-// floor_div ceil_div mul_mod pollard 数学関連の関数群
+// @exports Barrett Montgomery mul_mod pow_mod miller_rabin is_prime sieve_spf
+// prime_list sieve pollard factorize divisors extgcd combination crt floor_sum
+// euler_totient floor_div ceil_div euler_totient_table
+/// Number theory.
 namespace math {
-ll mul_mod(ll a, ll b, ll m) { return (ll)((__int128)a * b % m); }
+/// @brief Modular multiplication for a modulus that is only known at run time.
+///
+/// Computes `a * b % m` with multiplications instead of a 64-bit division.
+/// @note Requires 1 <= m < 2^32 and a, b < m.
+struct Barrett {
+  ull m, im;
+  Barrett(ull m_) : m(m_), im(-1ULL / m_ + 1) {}
+  INLINE ull mul(ull a, ull b) const {
+    a *= b;
+    b = (ull)((__uint128_t)a * im >> 64) * m;
+    return a - b + (a < b ? m : 0);
+  }
+};
 
-// 高速な累乗計算 (繰り返し二乗法, __int128 でオーバーフロー回避)
+/// @brief Modular multiplication in Montgomery form for an odd 64-bit modulus.
+///
+/// `mul(a, b)` returns a * b / 2^64 mod n. `mul(x, r2)` converts x.
+/// @note Requires odd n < 2^63.
+struct Montgomery {
+  ull n, r, r2;
+  Montgomery(ull n_) : n(n_), r(n_), r2(-(__uint128_t)n_ % n_) {
+    for (int i = 0; i < 5; i++) r *= 2 - n * r;
+  }
+  INLINE ull mul(ull a, ull b) const {
+    __uint128_t t = (__uint128_t)a * b;
+    a = (ull)(t >> 64);
+    b = (ull)((__uint128_t)((ull)t * r) * n >> 64);
+    return a - b + (a < b ? n : 0);
+  }
+};
+
+/// @brief Returns a * b mod m without overflow.
+INLINE ll mul_mod(ll a, ll b, ll m) { return (ll)((__int128)a * b % m); }
+
+/// @brief Returns a^n mod m in [0, m).
+///
+/// Use it when the modulus is only known at run time. `modint` is faster when
+/// the modulus is a compile-time constant.
+/// @param a Base. May be negative.
+/// @param n Exponent, n >= 0.
+/// @param m Modulus, m >= 1.
+/// @note O(log n)
 template <typename T>
 T pow_mod(T a, T n, T m) {
-  T ret = 1 % m;
   a %= m;
   if (a < 0) a += m;
-  while (n > 0) {
-    if (n & 1) ret = (T)((__int128)ret * a % m);
-    a = (T)((__int128)a * a % m);
-    n >>= 1;
+  if ((ull)m >> 32) {
+    T ret = 1;
+    for (; n > 0; n >>= 1) {
+      if (n & 1) ret = mul_mod(ret, a, m);
+      a = mul_mod(a, a, m);
+    }
+    return ret;
+  }
+  Barrett b(m);
+  ull ret = 1 % m, x = a;
+  for (; n > 0; n >>= 1) {
+    if (n & 1) ret = b.mul(ret, x);
+    x = b.mul(x, x);
   }
   return ret;
 }
 
+/// @brief Deterministic Miller-Rabin test for any 64-bit n. See `is_prime`.
 bool miller_rabin(ll n) {
-  if (n < 2) return false;
-  if (n % 2 == 0) return n == 2;
-  ll d = n - 1;
-  int s = 0;
-  while ((d & 1) == 0) {
-    d >>= 1;
-    s++;
-  }
-  auto witness = [&](ll a) {
-    if (a % n == 0) return false;
-    ll x = pow_mod<ll>(a % n, d, n);
-    if (x == 1 || x == n - 1) return false;
-    for (int r = 1; r < s; r++) {
-      x = mul_mod(x, x, n);
-      if (x == n - 1) return false;
+  if (n < 2 || n % 2 == 0) return n == 2;
+  Montgomery m(n);
+  ull one = m.mul(1, m.r2), minus = n - one;
+  int s = __builtin_ctzll(n - 1);
+  auto pass = [&](ull a) {
+    a %= n;
+    if (a == 0) return true;
+    ull y = one, x = m.mul(a, m.r2);
+    for (ull e = (n - 1) >> s; e; e >>= 1) {
+      if (e & 1) y = m.mul(y, x);
+      x = m.mul(x, x);
     }
-    return true;
+    if (y == one || y == minus) return true;
+    for (int i = 1; i < s; i++)
+      if ((y = m.mul(y, y)) == minus) return true;
+    return false;
   };
-  for (ll a :
-       {2LL, 325LL, 9375LL, 28178LL, 450775LL, 9780504LL, 1795265022LL}) {
-    if (a % n == 0) return true;
-    if (witness(a)) return false;
-  }
+  if (n < 4759123141) return pass(2) && pass(7) && pass(61);
+  for (ull a : {2, 325, 9375, 28178, 450775, 9780504, 1795265022})
+    if (!pass(a)) return false;
   return true;
 }
 
-// 素数判定 (64bit 決定的 Miller-Rabin)
+/// @brief Returns whether n is prime. Negative numbers, 0 and 1 are not.
+///
+/// To test many small numbers, build a table once with `sieve` instead.
+/// @note O(log n)
 bool is_prime(ll n) { return miller_rabin(n); }
 
-// 線形篩: 最小素因数テーブル O(n)
+/// @brief Builds the table of smallest prime factors for 0..n.
+/// @return spf where spf[x] is the smallest prime factor of x (x >= 2), and
+/// spf[0] = spf[1] = 0.
+/// @code
+/// auto spf = math::sieve_spf(n);
+/// for (; x > 1; x /= spf[x]) {}  // visits the prime factors of x
+/// @endcode
+/// @note O(n log log n). Sieves block by block to stay inside the L2 cache.
 vector<int> sieve_spf(int n) {
-  vector<int> spf(n + 1), primes;
-  for (int i = 2; i <= n; i++) {
-    if (spf[i] == 0) {
-      spf[i] = i;
-      primes.push_back(i);
-    }
-    for (int p : primes) {
-      if (p > spf[i] || (ll)p * i > n) break;
-      spf[(size_t)p * (size_t)i] = p;
-    }
+  constexpr int S = 1 << 16;
+  vector<int> spf(n + 1);
+  for (int i = 2; i <= n; i++) spf[i] = i % 2 ? i : 2;
+  vector<pair<int, int>> base;  // odd prime and its next odd multiple
+  for (int i = 3; i <= n / i; i += 2) {
+    if (spf[i] != i) continue;
+    int j = i * i;
+    for (; j < min(S, n + 1); j += 2 * i)
+      if (spf[j] == j) spf[j] = i;
+    base.emplace_back(i, j);
   }
+  // The smallest prime comes last so that it overwrites the others.
+  for (int l = S; l <= n; l += S)
+    for (auto& [p, j] : base | views::reverse)
+      for (; j < min(l + S, n + 1); j += 2 * p) spf[j] = p;
   return spf;
 }
 
-// エラトステネスの篩 (線形篩)
-vector<char> sieve(int n) {
-  auto spf = sieve_spf(n);
-  vector<char> is_p(n + 1, 0);
-  for (int i = 2; i <= n; i++) is_p[i] = spf[i] == i;
-  return is_p;
-}
-
-// エラトステネスの篩で素数リストを返す
+/// @brief Returns all primes up to n in ascending order.
+/// @note O(n log log n). Sieves block by block to stay inside the L1 cache.
 vector<int> prime_list(int n) {
-  auto spf = sieve_spf(n);
-  vector<int> primes;
-  for (int i = 2; i <= n; i++)
-    if (spf[i] == i) primes.push_back(i);
+  if (n < 2) return {};
+  constexpr int S = 1 << 15;
+  int r = sqrt(n), m = (n + 1) / 2, c = 1;
+  vector<char> small(r + 1), block(S);
+  vector<pair<int, int>> base;
+  for (int i = 3; i <= r; i += 2) {
+    if (small[i]) continue;
+    base.emplace_back(i, i * i / 2);
+    for (int j = i * i; j <= r; j += 2 * i) small[j] = 1;
+  }
+  vector<int> primes((int)(1.26 * n / log(n)) + 30);
+  primes[0] = 2;
+  // block[i - l] stands for the odd number 2 * i + 1.
+  for (int l = 0; l < m; l += S) {
+    fill(all(block), 0);
+    for (auto& [p, j] : base) {
+      int k = j - l;
+      for (; k < S; k += p) block[k] = 1;
+      j = k + l;
+    }
+    for (int i = max(l, 1); i < min(l + S, m); i++) {
+      primes[c] = 2 * i + 1;
+      c += !block[i - l];
+    }
+  }
+  primes.resize(c);
   return primes;
 }
 
+/// @brief Returns a table where is_p[x] is 1 when x is prime (0 <= x <= n).
+/// @note O(n log log n)
+vector<char> sieve(int n) {
+  vector<char> is_p(n + 1);
+  for (int p : prime_list(n)) is_p[p] = 1;
+  return is_p;
+}
+
+/// @brief Returns a divisor of a composite n other than 1 and n.
+///
+/// Pollard's rho with Brent's cycle detection. Used by `factorize`.
+/// @note Expected O(n^(1/4)). Never returns when n is prime.
 ll pollard(ll n) {
   if (n % 2 == 0) return 2;
-  if (n % 3 == 0) return 3;
-  ll c = 1;
-  while (true) {
-    auto f = [&](ll x) { return (mul_mod(x, x, n) + c) % n; };
-    ll x = 2, y = 2, d = 1;
-    while (d == 1) {
-      x = f(x);
-      y = f(f(y));
-      ll diff = x > y ? x - y : y - x;
-      d = std::gcd(diff, n);
+  Montgomery m(n);
+  for (ull c = 1;; c++) {
+    auto f = [&](ull x) {
+      x = m.mul(x, x) + c;
+      return x >= m.n ? x - m.n : x;
+    };
+    auto diff = [](ull a, ull b) { return a < b ? b - a : a - b; };
+    ull x = 0, y = 2, last = 0, g = 1, q = 1;
+    for (int r = 1; g == 1; r *= 2) {
+      x = y;
+      for (int i = 0; i < r; i++) y = f(y);
+      for (int k = 0; k < r && g == 1; k += 128) {
+        last = y;
+        for (int i = min(128, r - k); i--;) {
+          y = f(y);
+          q = m.mul(q, diff(x, y));
+        }
+        g = gcd(q, m.n);
+      }
     }
-    if (d != n) return d;
-    c++;
+    if (g == m.n) {
+      do {
+        last = f(last);
+        g = gcd(diff(x, last), m.n);
+      } while (g == 1);
+    }
+    if (g != m.n) return g;
   }
 }
 
-// 素因数分解 (小さい因数は試し割り、残りは Pollard's Rho)
+/// @brief Factorizes n.
+/// @return {prime, exponent} pairs in ascending order of the prime. Empty when
+/// n <= 1.
+/// @code
+/// for (auto [p, e] : math::factorize(12)) {}  // (2, 2), (3, 1)
+/// @endcode
+/// @note Expected O(n^(1/4))
 vector<pair<ll, int>> factorize(ll n) {
-  vector<pair<ll, int>> res;
-  if (n <= 1) return res;
-  auto bump = [&](ll p) {
-    int cnt = 0;
-    while (n % p == 0) {
-      n /= p;
-      cnt++;
-    }
-    if (cnt) res.emplace_back(p, cnt);
-  };
-  bump(2);
-  bump(3);
-  for (ll p = 5; p * p <= n && p <= 1000000; p += 6) {
-    bump(p);
-    bump(p + 2);
-  }
-  if (n == 1) return res;
-  vector<ll> extra;
+  vector<ll> ps;
+  for (ll p = 2; p < 100 && p * p <= n; p++)
+    for (; n % p == 0; n /= p) ps.push_back(p);
   auto rec = [&](auto&& self, ll x) -> void {
-    if (x == 1) return;
+    if (x < 2) return;
     if (is_prime(x)) {
-      extra.push_back(x);
+      ps.push_back(x);
       return;
     }
     ll d = pollard(x);
@@ -428,68 +808,86 @@ vector<pair<ll, int>> factorize(ll n) {
     self(self, x / d);
   };
   rec(rec, n);
-  sort(all(extra));
-  for (ll p : extra) {
-    if (!res.empty() && res.back().first == p)
-      res.back().second++;
-    else
-      res.emplace_back(p, 1);
+  sort(all(ps));
+  vector<pair<ll, int>> res;
+  for (ll p : ps) {
+    if (res.empty() || res.back().first != p) res.emplace_back(p, 0);
+    res.back().second++;
   }
   return res;
 }
 
-// 約数列挙 O(√n)
+/// @brief Returns all divisors of n (n >= 1) in ascending order.
+/// @note Expected O(n^(1/4) + d log d) where d is the number of divisors.
 vector<ll> divisors(ll n) {
-  vector<ll> res;
-  for (ll i = 1; i * i <= n; i++) {
-    if (n % i == 0) {
-      res.push_back(i);
-      if (i != n / i) res.push_back(n / i);
-    }
+  vector<ll> res = {1};
+  for (auto [p, e] : factorize(n)) {
+    int s = res.size();
+    for (int i = 0; i < s * e; i++) res.push_back(res[i] * p);
   }
   sort(all(res));
   return res;
 }
 
-// 拡張ユークリッドの互除法
-// ax + by = gcd(a, b) を満たす (x, y) を求める
-// 返り値: gcd(a, b)
+/// @brief Extended Euclid: finds x, y with a * x + b * y = gcd(a, b).
+/// @param[out] x Coefficient of a.
+/// @param[out] y Coefficient of b.
+/// @return gcd(a, b)
+/// @code
+/// ll x, y, g = math::extgcd(a, b, x, y);
+/// @endcode
+/// @note O(log min(a, b))
 ll extgcd(ll a, ll b, ll& x, ll& y) {
-  if (b == 0) {
-    x = 1;
-    y = 0;
-    return a;
+  ll u = 0, v = 1;
+  x = 1;
+  y = 0;
+  while (b) {
+    ll t = a / b;
+    swap(a -= t * b, b);
+    swap(x -= t * u, u);
+    swap(y -= t * v, v);
   }
-  ll x1, y1;
-  ll g = extgcd(b, a % b, x1, y1);
-  x = y1;
-  y = x1 - (a / b) * y1;
-  return g;
+  return a;
 }
 
-// 組み合わせ計算のための前計算
+/// @brief Precomputed factorials for binomial coefficients modulo a prime.
+/// @code
+/// math::combination C(200000);  // or C(n, MOD998)
+/// ll c = C(n, k), p = C.perm(n, k);
+/// @endcode
+/// @note O(n) to build, O(1) per query. Requires n < mod < 2^32.
 struct combination {
-  vector<ll> fact, ifact;
+  vector<ll> fact, ifact;  ///< fact[i] = i!, ifact[i] = 1 / i!
   ll mod;
-  combination(int n, ll mod_ = MOD) : fact(n + 1), ifact(n + 1), mod(mod_) {
+  Barrett b;
+  combination(int n, ll mod_ = MOD)
+      : fact(n + 1), ifact(n + 1), mod(mod_), b(mod_) {
     fact[0] = 1;
-    for (int i = 1; i <= n; ++i) fact[i] = fact[i - 1] * i % mod;
+    for (int i = 1; i <= n; ++i) fact[i] = b.mul(fact[i - 1], i);
     ifact[n] = pow_mod<ll>(fact[n], mod - 2, mod);
-    for (int i = n; i >= 1; --i) ifact[i - 1] = ifact[i] * i % mod;
+    for (int i = n; i >= 1; --i) ifact[i - 1] = b.mul(ifact[i], i);
   }
+  /// @brief Returns nCk, or 0 when k < 0 or k > n.
   ll operator()(int n, int k) const {
     if (k < 0 || k > n) return 0;
-    return fact[n] % mod * ifact[k] % mod * ifact[n - k] % mod;
+    return b.mul(b.mul(fact[n], ifact[k]), ifact[n - k]);
   }
-  // 順列 P(n, k)
+  /// @brief Returns nPk, or 0 when k < 0 or k > n.
   ll perm(int n, int k) const {
     if (k < 0 || k > n) return 0;
-    return fact[n] % mod * ifact[n - k] % mod;
+    return b.mul(fact[n], ifact[n - k]);
   }
 };
-// 中国剰余定理 (CRT)
-// x ≡ r1 (mod m1), x ≡ r2 (mod m2) を満たす x を求める
-// 返り値: {r, m} (x ≡ r (mod m)), 解なしなら {0, -1}
+
+/// @brief Chinese remainder theorem for two congruences.
+///
+/// Solves x = r1 (mod m1) and x = r2 (mod m2). The moduli need not be coprime.
+/// @return {r, m} when the solutions are x = r (mod m) with m = lcm(m1, m2), or
+/// {0, -1} when there is none.
+/// @code
+/// auto [r, m] = math::crt(2, 3, 3, 5);  // (8, 15)
+/// @endcode
+/// @note O(log min(m1, m2)). The square of lcm(m1, m2) must fit in ll.
 pair<ll, ll> crt(ll r1, ll m1, ll r2, ll m2) {
   ll x, y;
   ll g = extgcd(m1, m2, x, y);
@@ -500,61 +898,64 @@ pair<ll, ll> crt(ll r1, ll m1, ll r2, ll m2) {
   return {r, lcm};
 }
 
-// floor_sum: sum_{i=0}^{n-1} floor((a*i + b) / m)
-// ACL準拠の実装
+/// @brief Returns the sum of floor((a * i + b) / m) for i = 0, ..., n - 1.
+/// @param n Number of terms, n >= 0.
+/// @param m Divisor, m >= 1.
+/// @param a Slope, a >= 0.
+/// @param b Intercept, b >= 0.
+/// @note O(log m)
 ll floor_sum(ll n, ll m, ll a, ll b) {
   assert(n >= 0 && m >= 1);
   ll ans = 0;
-  if (a >= m) {
-    ans += n * (n - 1) / 2 * (a / m);
+  while (true) {
+    ans += n * (n - 1) / 2 * (a / m) + n * (b / m);
     a %= m;
-  }
-  if (b >= m) {
-    ans += n * (b / m);
+    b = b % m + a * n;
+    if (b < m) return ans;
+    n = b / m;
     b %= m;
+    swap(a, m);
   }
-  ll y_max = (a * n + b) / m;
-  ll x_max = y_max * m - b;
-  if (y_max == 0) return ans;
-  ans += (n - (x_max + a - 1) / a) * y_max;
-  ans += floor_sum(y_max, a, m, (a - x_max % a) % a);
-  return ans;
 }
 
-// オイラーのトーシェント関数 φ(n)
+/// @brief Euler's totient: how many of 1..n are coprime to n.
+/// @note Expected O(n^(1/4))
 ll euler_totient(ll n) {
-  ll res = n;
-  for (ll i = 2; i * i <= n; i++) {
-    if (n % i == 0) {
-      res -= res / i;
-      while (n % i == 0) n /= i;
-    }
-  }
-  if (n > 1) res -= res / n;
-  return res;
+  for (auto [p, e] : factorize(n)) n -= n / p;
+  return n;
 }
 
-// 負数対応の floor/ceil 除算 (ゼロ方向ではなく数学的な床・天井)
+/// @brief Division rounded towards negative infinity, also for negatives.
 ll floor_div(ll a, ll b) {
   ll q = a / b, r = a % b;
   if (r != 0 && ((a < 0) != (b < 0))) q--;
   return q;
 }
+/// @brief Division rounded towards positive infinity, also for negatives.
 ll ceil_div(ll a, ll b) {
   ll q = a / b, r = a % b;
   if (r != 0 && ((a < 0) == (b < 0))) q++;
   return q;
 }
 
-// オイラーのトーシェント関数の篩 (1〜nのφを一括計算)
+/// @brief Builds the table of Euler's totient for 0..n.
+/// @note O(n)
 vector<ll> euler_totient_table(int n) {
   vector<ll> phi(n + 1);
-  iota(all(phi), 0LL);
+  vector<int> primes;
+  if (n > 0) phi[1] = 1;
   for (int i = 2; i <= n; i++) {
-    if (phi[i] == i) {  // iは素数
-      for (int j = i; j <= n; j += i) {
-        phi[j] -= phi[j] / i;
+    if (!phi[i]) {
+      phi[i] = i - 1;
+      primes.push_back(i);
+    }
+    for (int p : primes) {
+      if ((ll)p * i > n) break;
+      if (i % p == 0) {
+        phi[p * i] = phi[i] * p;
+        break;
       }
+      phi[p * i] = phi[i] * (p - 1);
     }
   }
   return phi;
@@ -564,67 +965,78 @@ vector<ll> euler_totient_table(int n) {
 
 // @begin structure
 // @exports BIT UnionFind WeightedUnionFind SegTree LazySegTree SparseTable
-// データ構造
+/// Data structures. Every index is 0-based and every range is half-open.
 namespace structure {
-// Binary Indexed Tree (Fenwick Tree)
+/// @brief Fenwick tree: point add and range sum.
+/// @tparam T Number type with `+=`, `-=` and `T(0)`, such as ll or mint.
+/// @code
+/// structure::BIT<ll> bit(n);
+/// bit.add(i, x);
+/// ll s = bit.sum(l, r);
+/// @endcode
+/// @note O(n) to build, O(log n) per operation.
 template <typename T>
 struct BIT {
   int n;
   vector<T> dat;
   BIT(int n_) : n(n_), dat(n_ + 1, 0) {}
 
-  // i番目(0-indexed)にxを加算
-  void add(int i, T x) {
+  /// @brief Adds x to element i.
+  INLINE void add(int i, T x) {
     for (++i; i <= n; i += i & -i) dat[i] += x;
   }
 
-  // [0, i) の総和 (0-indexed)
-  T sum(int i) const {
+  /// @brief Returns the sum of [0, i).
+  INLINE T sum(int i) const { return sum(0, i); }
+
+  /// @brief Returns the sum of [l, r).
+  INLINE T sum(int l, int r) const {
     T ret = 0;
-    for (; i > 0; i -= i & -i) ret += dat[i];
+    for (; r > l; r &= r - 1) ret += dat[r];
+    for (; l > r; l &= l - 1) ret -= dat[l];
     return ret;
   }
 
-  // [l, r) の総和 (0-indexed)
-  T sum(int l, int r) const { return sum(r) - sum(l); }
+  /// @brief Returns element i.
+  T get(int i) const { return sum(i, i + 1); }
 
-  // i番目の値を取得 (0-indexed)
-  T get(int i) const { return sum(i + 1) - sum(i); }
-
-  // i番目の値をxに更新 (0-indexed)
+  /// @brief Overwrites element i with x.
   void set(int i, T x) { add(i, x - get(i)); }
 
-  // prefix sum >= x となる最小の 0-indexed i。全体和 < x なら n
+  /// @brief Returns the smallest i with sum(i + 1) >= x, or n when there is
+  /// none. Every element must be non-negative.
   int lower_bound(T x) const {
     if (x <= 0) return 0;
     int i = 0;
-    int k = 1;
-    while ((k << 1) <= n) k <<= 1;
-    T s = 0;
-    for (; k > 0; k >>= 1) {
-      if (i + k <= n && s + dat[i + k] < x) {
-        s += dat[i + k];
+    for (int k = bit_floor((unsigned)n); k > 0; k >>= 1) {
+      if (i + k <= n && dat[i + k] < x) {
         i += k;
+        x -= dat[i];
       }
     }
     return i;
   }
 };
 
-// Union-Find木
+/// @brief Disjoint set union.
+/// @code
+/// structure::UnionFind uf(n);
+/// if (uf.unite(u, v)) components--;
+/// @endcode
+/// @note Amortized O(alpha(n)) per operation.
 struct UnionFind {
-  vector<int> d;
+  vector<int> d;  ///< parent of x, or -(component size) when x is a root
   UnionFind(int n = 0) : d(n, -1) {}
-  int find(int x) {
-    int r = x;
-    while (d[r] >= 0) r = d[r];
-    while (d[x] >= 0) {
-      int p = d[x];
-      d[x] = r;
-      x = p;
-    }
-    return r;
+
+  /// @brief Returns the representative of the component of x.
+  INLINE int find(int x) {
+    for (int p; (p = d[x]) >= 0; x = p)
+      if (d[p] >= 0) p = d[x] = d[p];
+    return x;
   }
+
+  /// @brief Merges two components.
+  /// @return false when x and y were already connected.
   bool unite(int x, int y) {
     x = find(x);
     y = find(y);
@@ -634,18 +1046,28 @@ struct UnionFind {
     d[y] = x;
     return true;
   }
+
+  /// @brief Returns whether x and y are connected.
   bool same(int x, int y) { return find(x) == find(y); }
+  /// @brief Returns the number of vertices in the component of x.
   int size(int x) { return -d[find(x)]; }
 };
 
-// 重み付きUnion-Find木 (ポテンシャル付き)
-// weight(y) - weight(x) = w という関係を管理
+/// @brief Disjoint set union that also keeps differences of potentials.
+/// @tparam T Number type of the potential.
+/// @code
+/// structure::WeightedUnionFind<ll> uf(n);
+/// uf.unite(x, y, 3);     // weight(y) - weight(x) = 3
+/// ll d = uf.diff(x, y);  // valid only when uf.same(x, y)
+/// @endcode
+/// @note Amortized O(alpha(n)) per operation.
 template <typename T>
 struct WeightedUnionFind {
-  vector<int> d;
-  vector<T> w;
+  vector<int> d;  ///< parent of x, or -(component size) when x is a root
+  vector<T> w;    ///< potential of x relative to its parent
   WeightedUnionFind(int n = 0) : d(n, -1), w(n, 0) {}
 
+  /// @brief Returns the representative of the component of x.
   int find(int x) {
     if (d[x] < 0) return x;
     int root = find(d[x]);
@@ -653,12 +1075,15 @@ struct WeightedUnionFind {
     return d[x] = root;
   }
 
+  /// @brief Returns the potential of x relative to its root.
   T weight(int x) {
     find(x);
     return w[x];
   }
 
-  // weight(y) - weight(x) = cost となるように統合
+  /// @brief Adds the constraint weight(y) - weight(x) = cost.
+  /// @return false when x and y were already connected. The constraint is then
+  /// ignored, so compare `diff(x, y)` with cost to find a contradiction.
   bool unite(int x, int y, T cost) {
     cost += weight(x) - weight(y);
     x = find(x);
@@ -674,99 +1099,132 @@ struct WeightedUnionFind {
     return true;
   }
 
+  /// @brief Returns whether x and y are connected.
   bool same(int x, int y) { return find(x) == find(y); }
+  /// @brief Returns the number of vertices in the component of x.
   int size(int x) { return -d[find(x)]; }
 
-  // weight(y) - weight(x) を返す (同じ連結成分でなければ未定義)
+  /// @brief Returns weight(y) - weight(x). Requires same(x, y).
   T diff(int x, int y) { return weight(y) - weight(x); }
 };
 
-// セグメント木 (非再帰, ACL と同じ 2n レイアウト)
-template <typename T>
+/// @brief Segment tree: point update and range query over a monoid.
+///
+/// Leave out the template arguments so that the compiler can inline the
+/// operation. `SegTree<ll>` also works, but it calls the operation through
+/// `std::function`.
+/// @tparam T Value type, deduced from the return type of the operation.
+/// @tparam F Associative operation T x T -> T.
+/// @code
+/// structure::SegTree seg(n, LINF, [](ll a, ll b) { return min(a, b); });
+/// structure::SegTree sum(a, 0LL, [](ll x, ll y) { return x + y; });
+/// seg.update(i, x);
+/// ll m = seg.query(l, r);
+/// @endcode
+/// @note O(n) to build, O(log n) per operation.
+template <typename T, typename F = function<T(T, T)>>
 struct SegTree {
-  using F = function<T(T, T)>;
   int n;
   vector<T> dat;
   T e;
   F f;
 
-  SegTree(int n_, T e_, F f_) : e(e_), f(f_) {
-    n = 1;
-    while (n < n_) n *= 2;
-    dat.assign(2 * n, e);
-  }
+  /// @param n_ Number of elements, all set to the identity.
+  /// @param e_ Identity: f(e_, x) == f(x, e_) == x.
+  /// @param f_ Associative operation.
+  SegTree(int n_, T e_, F f_)
+      : n(bit_ceil((unsigned)n_)), dat(2 * n, e_), e(e_), f(f_) {}
 
-  SegTree(const vector<T>& v, T e_, F f_) : e(e_), f(f_) {
-    int n_ = (int)v.size();
-    n = 1;
-    while (n < n_) n *= 2;
-    dat.assign(2 * n, e);
-    for (int i = 0; i < n_; i++) dat[n + i] = v[i];
+  /// @param v Initial values.
+  /// @param e_ Identity: f(e_, x) == f(x, e_) == x.
+  /// @param f_ Associative operation.
+  SegTree(const vector<T>& v, T e_, F f_) : SegTree((int)v.size(), e_, f_) {
+    copy(all(v), dat.begin() + n);
     for (int i = n - 1; i >= 1; i--) dat[i] = f(dat[i << 1], dat[i << 1 | 1]);
   }
 
-  void update(int k, T a) {
+  /// @brief Overwrites element k with a.
+  INLINE void update(int k, T a) {
     k += n;
     dat[k] = a;
     for (k >>= 1; k; k >>= 1) dat[k] = f(dat[k << 1], dat[k << 1 | 1]);
   }
 
+  /// @brief Returns element k.
   T get(int k) const { return dat[k + n]; }
 
-  T query(int a, int b) {
-    T vl = e, vr = e;
-    a += n;
-    b += n;
-    while (a < b) {
-      if (a & 1) vl = f(vl, dat[a++]);
-      if (b & 1) vr = f(dat[--b], vr);
-      a >>= 1;
-      b >>= 1;
+  /// @brief Returns the product of [a, b), or the identity when a == b.
+  INLINE T query(int a, int b) const {
+    T lo = e, hi = e;
+    for (a += n, b += n; a < b; a >>= 1, b >>= 1) {
+      if (a & 1) lo = f(lo, dat[a++]);
+      if (b & 1) hi = f(dat[--b], hi);
     }
-    return f(vl, vr);
+    return f(lo, hi);
   }
 };
+template <typename E, typename F>
+SegTree(int, E, F) -> SegTree<decay_t<invoke_result_t<F, E, E>>, F>;
+template <typename T, typename E, typename F>
+SegTree(vector<T>, E, F) -> SegTree<T, F>;
 
-// 遅延伝播セグメント木
-// T: データ型, U: 作用素型
-// f: T × T → T (モノイドの演算)
-// g: T × U → T (作用素の適用)
-// h: U × U → U (作用素の合成)
-// e: T の単位元
-// id: U の単位元
-template <typename T, typename U>
+/// @brief Segment tree with lazy propagation: range update and range query.
+///
+/// Leave out the template arguments so that the compiler can inline the three
+/// operations. `LazySegTree<ll, ll>` also works, but it calls them through
+/// `std::function`.
+/// @tparam T Value type, deduced from the return type of f_.
+/// @tparam U Operator type, deduced from the return type of h_. Needs `==`.
+/// @code
+/// // Range add, range minimum.
+/// structure::LazySegTree seg(
+///     n, LINF, 0LL, [](ll a, ll b) { return min(a, b); },
+///     [](ll a, ll u) { return a + u; }, [](ll u, ll v) { return u + v; });
+/// seg.update(l, r, x);
+/// ll m = seg.query(l, r);
+/// @endcode
+/// @note O(n) to build, O(log n) per operation.
+template <typename T, typename U, typename F = function<T(T, T)>,
+          typename G = function<T(T, U)>, typename H = function<U(U, U)>>
 struct LazySegTree {
-  using FTT = function<T(T, T)>;
-  using FTU = function<T(T, U)>;
-  using FUU = function<U(U, U)>;
   int n, size, log;
   vector<T> dat;
   vector<U> laz;
   T e;
   U id;
-  FTT f;
-  FTU g;
-  FUU h;
+  F f;
+  G g;
+  H h;
 
-  LazySegTree(int n_, T e_, U id_, FTT f_, FTU g_, FUU h_)
-      : n(n_), e(e_), id(id_), f(f_), g(g_), h(h_) {
-    size = 1;
-    log = 0;
-    while (size < n_) {
-      size <<= 1;
-      log++;
-    }
-    dat.assign(2 * size, e);
-    laz.assign(size, id);
-  }
+  /// @param n_ Number of elements, all set to e_.
+  /// @param e_ Identity of f_.
+  /// @param id_ Operator that changes nothing.
+  /// @param f_ T x T -> T, combines two values.
+  /// @param g_ T x U -> T, applies an operator to the value of a whole node. A
+  /// range sum with range add therefore needs the length of the node inside T.
+  /// @param h_ U x U -> U, h_(u, v) is the operator that applies u and then v.
+  LazySegTree(int n_, T e_, U id_, F f_, G g_, H h_)
+      : n(n_),
+        size(bit_ceil((unsigned)n_)),
+        log(__lg(size)),
+        dat(2 * size, e_),
+        laz(size, id_),
+        e(e_),
+        id(id_),
+        f(f_),
+        g(g_),
+        h(h_) {}
 
+  /// @brief Recomputes node k from its two children.
   void update_node(int k) { dat[k] = f(dat[k << 1], dat[k << 1 | 1]); }
 
+  /// @brief Applies x to node k and records it for the children.
   void all_apply(int k, U x) {
     dat[k] = g(dat[k], x);
     if (k < size) laz[k] = h(laz[k], x);
   }
 
+  /// @brief Passes the recorded operator of node k on to its children.
   void push(int k) {
     if (laz[k] == id) return;
     all_apply(k << 1, laz[k]);
@@ -774,71 +1232,80 @@ struct LazySegTree {
     laz[k] = id;
   }
 
+  /// @brief Pushes every node that contains a border of [a, b) inside it.
+  void push_borders(int a, int b) {
+    for (int i = log, x = __builtin_ctz(a), y = __builtin_ctz(b); i; i--) {
+      if (i > x) push(a >> i);
+      if (i > y) push((b - 1) >> i);
+    }
+  }
+
+  /// @brief Applies the operator x to every element of [a, b).
   void update(int a, int b, U x) {
     if (a == b) return;
     a += size;
     b += size;
-    for (int i = log; i >= 1; i--) {
-      if (((a >> i) << i) != a) push(a >> i);
-      if (((b >> i) << i) != b) push((b - 1) >> i);
+    push_borders(a, b);
+    for (int l = a, r = b; l < r; l >>= 1, r >>= 1) {
+      if (l & 1) all_apply(l++, x);
+      if (r & 1) all_apply(--r, x);
     }
-    int l2 = a, r2 = b;
-    while (a < b) {
-      if (a & 1) all_apply(a++, x);
-      if (b & 1) all_apply(--b, x);
-      a >>= 1;
-      b >>= 1;
-    }
-    for (int i = 1; i <= log; i++) {
-      if (((l2 >> i) << i) != l2) update_node(l2 >> i);
-      if (((r2 >> i) << i) != r2) update_node((r2 - 1) >> i);
+    for (int i = 1, x = __builtin_ctz(a), y = __builtin_ctz(b); i <= log; i++) {
+      if (i > x) update_node(a >> i);
+      if (i > y) update_node((b - 1) >> i);
     }
   }
 
+  /// @brief Returns the product of [a, b), or the identity when a == b.
   T query(int a, int b) {
     if (a == b) return e;
     a += size;
     b += size;
-    for (int i = log; i >= 1; i--) {
-      if (((a >> i) << i) != a) push(a >> i);
-      if (((b >> i) << i) != b) push((b - 1) >> i);
+    push_borders(a, b);
+    T lo = e, hi = e;
+    for (; a < b; a >>= 1, b >>= 1) {
+      if (a & 1) lo = f(lo, dat[a++]);
+      if (b & 1) hi = f(dat[--b], hi);
     }
-    T vl = e, vr = e;
-    while (a < b) {
-      if (a & 1) vl = f(vl, dat[a++]);
-      if (b & 1) vr = f(dat[--b], vr);
-      a >>= 1;
-      b >>= 1;
-    }
-    return f(vl, vr);
+    return f(lo, hi);
   }
 };
-// Sparse Table (静的RMQ, O(n)構築 O(1)クエリ)
+template <typename E, typename I, typename F, typename G, typename H>
+LazySegTree(int, E, I, F, G, H)
+    -> LazySegTree<decay_t<invoke_result_t<F, E, E>>,
+                   decay_t<invoke_result_t<H, I, I>>, F, G, H>;
+
+/// @brief Sparse table: range query on a fixed array.
+/// @tparam T Value type.
+/// @tparam F Associative and idempotent operation such as min, max or gcd. Sums
+/// do not work because a query reads overlapping ranges.
+/// @code
+/// structure::SparseTable st(a, [](ll x, ll y) { return min(x, y); });
+/// ll m = st.query(l, r);
+/// @endcode
+/// @note O(n log n) to build, O(1) per query.
 template <typename T, typename F = function<T(T, T)>>
 struct SparseTable {
   vector<vector<T>> table;
-  vector<int> log_table;
   F op;
 
   SparseTable() = default;
   SparseTable(const vector<T>& v, const F& op_) : op(op_) { build(v); }
 
+  /// @brief Rebuilds the table for v.
   void build(const vector<T>& v) {
-    int n = v.size();
-    int k = 1;
-    while ((1 << k) <= n) k++;
-    table.assign(k, vector<T>(n));
-    log_table.assign(n + 1, 0);
-    for (int i = 2; i <= n; i++) log_table[i] = log_table[i / 2] + 1;
-    table[0] = v;
-    for (int j = 1; j < k; j++)
-      for (int i = 0; i + (1 << j) <= n; i++)
-        table[j][i] = op(table[j - 1][i], table[j - 1][i + (1 << (j - 1))]);
+    table = {v};
+    for (int k = 1; 2 * k <= (int)v.size(); k *= 2) {
+      auto& t = table.back();
+      vector<T> s(t.size() - k);
+      for (int i = 0; i < (int)s.size(); i++) s[i] = op(t[i], t[i + k]);
+      table.push_back(move(s));
+    }
   }
 
-  // [l, r) のクエリ
-  T query(int l, int r) const {
-    int k = log_table[r - l];
+  /// @brief Returns the product of [l, r). Requires l < r.
+  INLINE T query(int l, int r) const {
+    int k = __lg(r - l);
     return op(table[k][l], table[k][r - (1 << k)]);
   }
 };
@@ -847,9 +1314,18 @@ struct SparseTable {
 
 // @begin binary_search
 // @exports binary_search_left binary_search_right binary_search_real
-// 二分探索関連
+/// Binary search over a monotone predicate.
 namespace binary_search {
-// 整数二分探索（以上）
+/// @brief Finds the boundary of `f` and returns the value on its true side.
+/// @param ok A value with f(ok) == true.
+/// @param ng A value with f(ng) == false. May be larger or smaller than ok.
+/// @param f Predicate ll -> bool, monotone between ok and ng.
+/// @code
+/// // Smallest x with x * x >= 50.
+/// ll x = binary_search::binary_search_left(
+///     100, 0, [](ll x) { return x * x >= 50; });  // 8
+/// @endcode
+/// @note O(log |ok - ng|) calls of f.
 template <typename F>
 ll binary_search_left(ll ok, ll ng, const F& f) {
   while (abs(ok - ng) > 1) {
@@ -862,7 +1338,11 @@ ll binary_search_left(ll ok, ll ng, const F& f) {
   return ok;
 }
 
-// 整数二分探索（より大きい）
+/// @brief Finds the boundary of `f` and returns the value on its false side.
+/// @param ng A value with f(ng) == true.
+/// @param ok A value with f(ok) == false. May be larger or smaller than ng.
+/// @param f Predicate ll -> bool, monotone between ng and ok.
+/// @note O(log |ok - ng|) calls of f.
 template <typename F>
 ll binary_search_right(ll ng, ll ok, const F& f) {
   while (abs(ok - ng) > 1) {
@@ -875,7 +1355,11 @@ ll binary_search_right(ll ng, ll ok, const F& f) {
   return ok;
 }
 
-// 実数二分探索
+/// @brief Finds the real number where `f` turns from false to true.
+/// @param left A value with f(left) == false.
+/// @param right A value with f(right) == true.
+/// @param f Predicate double -> bool, monotone on [left, right].
+/// @param iter Number of halvings.
 template <typename F>
 double binary_search_real(double left, double right, const F& f,
                           int iter = 100) {
@@ -892,111 +1376,189 @@ double binary_search_real(double left, double right, const F& f,
 // @end binary_search
 
 // @begin Compress
-// 座標圧縮
+/// @brief Coordinate compression: maps values to 0, 1, 2, ... in order.
+/// @code
+/// Compress<ll> comp(a);  // or comp.add(x) for each value
+/// comp.build();          // required before any query
+/// int i = comp.get(x);   // index of x
+/// ll v = comp[i];        // value of index i
+/// @endcode
+/// @note O(n log n) to build, O(log n) per `get`.
 template <typename T>
 struct Compress {
   vector<T> xs;
   Compress() = default;
   Compress(const vector<T>& v) { add(v); }
 
+  /// @brief Registers one value.
   void add(const T& x) { xs.push_back(x); }
-  void add(const vector<T>& v) {
-    for (const auto& x : v) xs.push_back(x);
-  }
+  /// @brief Registers every value of v.
+  void add(const vector<T>& v) { xs.insert(xs.end(), all(v)); }
 
+  /// @brief Sorts the registered values and removes duplicates.
   void build() {
-    sort(all(xs));
+    fast_sort(xs);
     xs.erase(unique(all(xs)), xs.end());
   }
 
-  int get(const T& x) const { return lower_bound(all(xs), x) - xs.begin(); }
+  /// @brief Returns how many registered values are smaller than x, which is the
+  /// index of x when x is registered.
+  INLINE int get(const T& x) const {
+    const T* p = xs.data();
+    for (int n = xs.size(); n > 0;) {
+      int h = (n + 1) / 2;
+      p += p[h - 1] < x ? h : 0;
+      n -= h;
+    }
+    return p - xs.data();
+  }
+  /// @brief Returns the number of distinct values.
   int size() const { return xs.size(); }
+  /// @brief Returns the value of index i.
   const T& operator[](int i) const { return xs[i]; }
 };
 // @end Compress
 
 // @begin CumulativeSum
 // @exports CumulativeSum CumulativeSum2D
-// 累積和 (1次元)
+/// @brief Prefix sums of a fixed array.
+/// @code
+/// CumulativeSum<ll> cs(n);
+/// rep(i, n) cs.add(i, a[i]);
+/// cs.build();  // required before any query
+/// ll s = cs.sum(l, r);
+/// @endcode
+/// @note O(n) to build, O(1) per query.
 template <typename T>
 struct CumulativeSum {
   vector<T> dat;
   bool built = false;
   CumulativeSum(int n) : dat(n + 1, 0) {}
 
+  /// @brief Adds x to element i. Call it before `build`.
   void add(int i, T x) { dat[i + 1] += x; }
 
+  /// @brief Computes the prefix sums. Call it exactly once.
   void build() {
     for (int i = 0; i < (int)dat.size() - 1; i++) dat[i + 1] += dat[i];
     built = true;
   }
 
-  // [l, r) の総和
+  /// @brief Returns the sum of [l, r).
   T sum(int l, int r) const {
     assert(built);
     return dat[r] - dat[l];
   }
 };
 
-// 累積和 (2次元)
+/// @brief Prefix sums of a fixed grid.
+/// @code
+/// CumulativeSum2D<ll> cs(h, w);
+/// rep(i, h) rep(j, w) cs.add(i, j, a[i][j]);
+/// cs.build();  // required before any query
+/// ll s = cs.sum(i1, j1, i2, j2);
+/// @endcode
+/// @note O(hw) to build, O(1) per query.
 template <typename T>
 struct CumulativeSum2D {
-  vector<vector<T>> dat;
+  int w;          ///< row stride of dat
+  vector<T> dat;  ///< (h + 1) x (w + 1) table in row-major order
   bool built = false;
-  CumulativeSum2D(int h, int w) : dat(h + 1, vector<T>(w + 1, 0)) {}
+  CumulativeSum2D(int h, int w_) : w(w_ + 1), dat((h + 1) * w, 0) {}
 
-  void add(int i, int j, T x) { dat[i + 1][j + 1] += x; }
+  /// @brief Adds x to cell (i, j). Call it before `build`.
+  void add(int i, int j, T x) { dat[(i + 1) * w + j + 1] += x; }
 
+  /// @brief Computes the prefix sums. Call it exactly once.
   void build() {
-    int h = dat.size(), w = dat[0].size();
-    for (int i = 1; i < h; i++)
-      for (int j = 1; j < w; j++)
-        dat[i][j] += dat[i - 1][j] + dat[i][j - 1] - dat[i - 1][j - 1];
+    for (int i = w; i < (int)dat.size(); i += w) {
+      T row = 0;
+      for (int j = 1; j < w; j++) {
+        row += dat[i + j];
+        dat[i + j] = dat[i + j - w] + row;
+      }
+    }
     built = true;
   }
 
-  // [i1, i2) x [j1, j2) の総和
+  /// @brief Returns the sum of rows [i1, i2) and columns [j1, j2).
   T sum(int i1, int j1, int i2, int j2) const {
     assert(built);
-    return dat[i2][j2] - dat[i1][j2] - dat[i2][j1] + dat[i1][j1];
+    i1 *= w;
+    i2 *= w;
+    return dat[i2 + j2] - dat[i1 + j2] - dat[i2 + j1] + dat[i1 + j1];
   }
 };
 // @end CumulativeSum
 
 // @begin Matrix
-// 行列 (行列累乗対応)
+/// @brief Dense matrix with multiplication and power.
+/// @tparam T Element type. `modint` gets a dedicated kernel that delays the
+/// reduction and vectorizes.
+/// @code
+/// Matrix<mint> A({{1, 1}, {1, 0}});
+/// mint fib = A.pow(n)[0][1];
+/// @endcode
 template <typename T>
 struct Matrix {
   int n, m;
   vector<vector<T>> a;
+  /// @brief Builds an n_ x m_ matrix filled with val.
   Matrix(int n_, int m_, T val = 0) : n(n_), m(m_), a(n_, vector<T>(m_, val)) {}
+  /// @brief Builds a matrix from a non-empty 2D vector.
   Matrix(const vector<vector<T>>& a_) : n(a_.size()), m(a_[0].size()), a(a_) {}
 
   vector<T>& operator[](int i) { return a[i]; }
   const vector<T>& operator[](int i) const { return a[i]; }
 
+  /// @brief Returns the n x n identity matrix.
   static Matrix E(int n) {
     Matrix res(n, n);
     for (int i = 0; i < n; i++) res[i][i] = 1;
     return res;
   }
 
+  /// @brief Matrix product. Requires m == B.n.
+  /// @note O(n * m * B.m)
   Matrix operator*(const Matrix& B) const {
     assert(m == B.n);
     Matrix C(n, B.m);
-    for (int i = 0; i < n; i++)
-      for (int k = 0; k < m; k++)
-        for (int j = 0; j < B.m; j++) C[i][j] += a[i][k] * B.a[k][j];
+    if constexpr (requires { T::MOD; }) {
+      // Number of products that fit in 64 bits on top of a reduced value.
+      constexpr ull Q = T::MOD - 1,
+                    L = min((-1ULL - Q) / max(Q * Q, 1ULL), 64ULL);
+      vector<ull> row(B.m);
+      for (int i = 0; i < n; i++) {
+        fill(all(row), 0);
+        for (int k = 0; k < m; k++) {
+          ull x = a[i][k].x;
+          auto b = B.a[k].data();
+          for (int j = 0; j < B.m; j++) row[j] += x * b[j].x;
+          if (k % L == L - 1)
+            for (ull& y : row) y %= T::MOD;
+        }
+        for (int j = 0; j < B.m; j++) C.a[i][j] = row[j] % T::MOD;
+      }
+    } else {
+      for (int i = 0; i < n; i++)
+        for (int k = 0; k < m; k++) {
+          T x = a[i][k];
+          auto b = B.a[k].data();
+          auto c = C.a[i].data();
+          for (int j = 0; j < B.m; j++) c[j] += x * b[j];
+        }
+    }
     return C;
   }
 
+  /// @brief Returns the matrix to the power of exp (exp >= 0). Requires n == m.
+  /// @note O(n^3 log exp)
   Matrix pow(ll exp) const {
     assert(n == m);
     Matrix ret = E(n), base = *this;
     while (exp > 0) {
       if (exp & 1) ret = ret * base;
-      base = base * base;
-      exp >>= 1;
+      if (exp >>= 1) base = base * base;
     }
     return ret;
   }
@@ -1004,87 +1566,87 @@ struct Matrix {
 // @end Matrix
 
 // @begin RollingHash
-// ローリングハッシュ
+/// @brief Rolling hash modulo the Mersenne prime 2^61 - 1.
+/// @code
+/// RollingHash h(s);
+/// if (h.match(l1, r1, l2, r2)) {}  // s[l1, r1) == s[l2, r2)
+/// @endcode
+/// @warning All instances share one power table, so every instance alive at the
+/// same time must use the same base.
+/// @note O(n) to build, O(1) per query.
 struct RollingHash {
   static const uint64_t mod = (1ull << 61ull) - 1;
   static vector<uint64_t> power;
   vector<uint64_t> hash;
   const uint64_t base;
 
-  static uint64_t multiply(uint64_t a, uint64_t b) {
+  /// @brief Returns a * b modulo 2^61 - 1.
+  INLINE static uint64_t multiply(uint64_t a, uint64_t b) {
     __uint128_t t = (__uint128_t)a * b;
-    t = (t >> 61) + (t & mod);
-    if (t >= mod) t -= mod;
-    return (uint64_t)t;
+    return calc_mod((uint64_t)(t >> 61) + (uint64_t)(t & mod));
   }
 
-  static uint64_t calc_mod(uint64_t x) {
-    uint64_t xu = x >> 61;
-    uint64_t xd = x & mod;
-    uint64_t res = xu + xd;
-    if (res >= mod) res -= mod;
-    return res;
+  /// @brief Returns x modulo 2^61 - 1.
+  INLINE static uint64_t calc_mod(uint64_t x) {
+    x = (x >> 61) + (x & mod);
+    return x >= mod ? x - mod : x;
   }
 
-  RollingHash(const string& s, uint64_t base_ = 10007) : base(base_) {
+  RollingHash(const string& s, uint64_t base_ = 10007) : base(calc_mod(base_)) {
     int n = s.size();
-    hash.resize(n + 1, 0);
-    power.resize(n + 1, 0);
-    power[0] = 1;
-    for (int i = 0; i < n; i++) {
-      power[i + 1] = calc_mod(multiply(power[i], base));
+    hash.resize(n + 1);
+    if (power.empty() || power[1] != base) power = {1, base};
+    while ((int)power.size() <= n)
+      power.push_back(multiply(power.back(), base));
+    for (int i = 0; i < n; i++)
       hash[i + 1] = calc_mod(multiply(hash[i], base) + s[i]);
-    }
   }
 
-  uint64_t get(int l, int r) const {
-    uint64_t ret = mod + hash[r] - calc_mod(multiply(hash[l], power[r - l]));
-    return calc_mod(ret);
+  /// @brief Returns the hash of s[l, r).
+  INLINE uint64_t get(int l, int r) const {
+    return calc_mod(mod + hash[r] - multiply(hash[l], power[r - l]));
   }
 
+  /// @brief Returns whether s[l1, r1) == s[l2, r2).
   bool match(int l1, int r1, int l2, int r2) const {
     return get(l1, r1) == get(l2, r2);
   }
 
+  /// @brief Returns the hash of the concatenation of two strings.
+  /// @param h2len Length of the second string.
   static uint64_t connect(uint64_t h1, uint64_t h2, int h2len) {
     return calc_mod(multiply(h1, power[h2len]) + h2);
   }
 };
-
-// 静的メンバ変数の定義
 vector<uint64_t> RollingHash::power;
 // @end RollingHash
 
 // @begin string_algo
-// @exports z_algorithm kmp_table kmp_search suffix_array lcp_array manacher
-// 文字列アルゴリズム
+// @exports z_algorithm kmp_table kmp_search sa_is suffix_array lcp_array
+// manacher
+/// String algorithms.
 namespace string_algo {
-// Z-algorithm: z[i] = s[i..] と s の最長共通接頭辞の長さ
+/// @brief Z-algorithm.
+/// @return z where z[i] is the length of the longest common prefix of s and
+/// s[i..]. z[0] is the length of s.
+/// @note O(n). Requires a non-empty s.
 vector<int> z_algorithm(const string& s) {
   int n = s.size();
   vector<int> z(n);
-  z[0] = n;
-  int i = 1, j = 0;
-  while (i < n) {
-    while (i + j < n && s[j] == s[i + j]) j++;
-    z[i] = j;
-    if (j == 0) {
-      i++;
-      continue;
-    }
-    int k = 1;
-    while (k < j && k + z[k] < j) {
-      z[i + k] = z[k];
-      k++;
-    }
-    i += k;
-    j -= k;
+  for (int i = 1, j = 0; i < n; i++) {
+    int k = max(0, min(j + z[j] - i, z[i - j]));
+    while (i + k < n && s[k] == s[i + k]) k++;
+    z[i] = k;
+    if (j + z[j] < i + k) j = i;
   }
+  z[0] = n;
   return z;
 }
 
-// KMP法: prefix function (failure function)
-// pi[i] = s[0..i] の最長の proper prefix-suffix の長さ
+/// @brief KMP failure function.
+/// @return pi where pi[i] is the length of the longest proper prefix of
+/// s[0..i] that is also its suffix.
+/// @note O(n)
 vector<int> kmp_table(const string& s) {
   int n = s.size();
   vector<int> pi(n, 0);
@@ -1097,7 +1659,9 @@ vector<int> kmp_table(const string& s) {
   return pi;
 }
 
-// KMP法によるパターン検索: text中のpatternの出現位置を返す
+/// @brief Returns every position where pattern occurs in text, including
+/// overlapping ones, in ascending order.
+/// @note O(|text| + |pattern|). An empty pattern matches every position.
 vector<int> kmp_search(const string& text, const string& pattern) {
   if (pattern.empty()) {
     vector<int> res((int)text.size() + 1);
@@ -1119,30 +1683,80 @@ vector<int> kmp_search(const string& text, const string& pattern) {
   return res;
 }
 
-// Suffix Array (O(n log^2 n))
-vector<int> suffix_array(const string& s) {
+/// @brief Suffix array of an integer sequence by induced sorting (SA-IS).
+/// @param s Sequence with 0 <= s[i] <= upper.
+/// @note O(n + upper)
+vector<int> sa_is(const vector<int>& s, int upper) {
   int n = s.size();
-  vector<int> sa(n), rank_(n), tmp(n);
-  iota(all(sa), 0);
-  for (int i = 0; i < n; i++) rank_[i] = s[i];
-  for (int k = 1; k < n; k *= 2) {
-    auto cmp = [&](int a, int b) {
-      if (rank_[a] != rank_[b]) return rank_[a] < rank_[b];
-      int ra = a + k < n ? rank_[a + k] : -1;
-      int rb = b + k < n ? rank_[b + k] : -1;
-      return ra < rb;
-    };
-    sort(all(sa), cmp);
-    tmp[sa[0]] = 0;
-    for (int i = 1; i < n; i++)
-      tmp[sa[i]] = tmp[sa[i - 1]] + (cmp(sa[i - 1], sa[i]) ? 1 : 0);
-    rank_ = tmp;
+  if (n < 2) return vector<int>(n);
+  vector<int> sa(n), lms, id(n, -1), head(upper + 2), tail(upper + 1);
+  vector<char> small(n);  // whether suffix i is smaller than suffix i + 1
+  for (int i = n - 2; i >= 0; i--)
+    small[i] = s[i] == s[i + 1] ? small[i + 1] : s[i] < s[i + 1];
+  for (int i = 0; i < n; i++) (small[i] ? head[s[i] + 1] : tail[s[i]])++;
+  for (int i = 0; i <= upper; i++) {
+    tail[i] += head[i];
+    head[i + 1] += tail[i];
   }
+  auto induce = [&] {
+    fill(all(sa), -1);
+    auto p = tail;
+    for (int i : lms) sa[p[s[i]]++] = i;
+    p = head;
+    sa[p[s[n - 1]]++] = n - 1;
+    for (int i = 0; i < n; i++) {
+      int j = sa[i] - 1;
+      if (j >= 0 && !small[j]) sa[p[s[j]]++] = j;
+    }
+    p = head;
+    for (int i = n - 1; i >= 0; i--) {
+      int j = sa[i] - 1;
+      if (j >= 0 && small[j]) sa[--p[s[j] + 1]] = j;
+    }
+  };
+  for (int i = 1; i < n; i++) {
+    if (small[i - 1] || !small[i]) continue;
+    id[i] = lms.size();
+    lms.push_back(i);
+  }
+  induce();
+  int m = lms.size();
+  if (m == 0) return sa;
+  auto block_end = [&](int i) { return id[i] + 1 < m ? lms[id[i] + 1] : n; };
+  vector<int> t(m);
+  int last = -1, kind = 0;
+  for (int i : sa) {
+    if (id[i] < 0) continue;
+    if (last >= 0) {
+      int a = last, b = i, e = block_end(a);
+      bool same = e - a == block_end(b) - b;
+      while (same && a < e && s[a] == s[b]) a++, b++;
+      kind += !same || max(a, b) == n || s[a] != s[b];
+    }
+    t[id[i]] = kind;
+    last = i;
+  }
+  vector<int> order = sa_is(t, kind);
+  for (int& i : order) i = lms[i];
+  lms = order;
+  induce();
   return sa;
 }
 
-// LCP Array (Kasai's algorithm, O(n))
-// sa: suffix array, 返り値: lcp[i] = sa[i]とsa[i+1]のLCP長
+/// @brief Suffix array.
+/// @return sa where s[sa[0]..] < s[sa[1]..] < ... in lexicographic order.
+/// @note O(n)
+vector<int> suffix_array(const string& s) {
+  vector<int> t(s.size());
+  for (int i = 0; i < (int)s.size(); i++) t[i] = (unsigned char)s[i];
+  return sa_is(t, 255);
+}
+
+/// @brief LCP array by Kasai's algorithm.
+/// @param sa Suffix array of s.
+/// @return lcp of length n - 1 where lcp[i] is the length of the longest common
+/// prefix of s[sa[i]..] and s[sa[i + 1]..].
+/// @note O(n). Requires a non-empty s.
 vector<int> lcp_array(const string& s, const vector<int>& sa) {
   int n = s.size();
   vector<int> rank_(n), lcp(n - 1);
@@ -1161,7 +1775,13 @@ vector<int> lcp_array(const string& s, const vector<int>& sa) {
   return lcp;
 }
 
-// Manacher: 偶数長を '#' で挟んだ文字列上の半径配列 (長さ 2n+1)
+/// @brief Palindrome radii by Manacher's algorithm.
+///
+/// Works on t = "#s[0]#s[1]#...#" of length 2n + 1. t[2i + 1] is s[i], and
+/// t[2i] is the gap before s[i].
+/// @return r where r[i] is the length of the longest palindrome of s centered
+/// at t[i].
+/// @note O(n)
 vector<int> manacher(const string& s) {
   int n = (int)s.size();
   string t;
@@ -1192,258 +1812,308 @@ vector<int> manacher(const string& s) {
 
 // @begin graph
 // @dep structure
-// @exports dijkstra bfs bfs01 warshall_floyd topological_sort kruskal LCA
-// bellman_ford scc MaxFlow EulerTour tree_diameter TwoSat MinCostFlow
-// グラフ関連
+// @exports RadixHeap dijkstra bfs bfs01 warshall_floyd topological_sort kruskal
+// LCA bellman_ford scc MaxFlow EulerTour tree_diameter TwoSat MinCostFlow
+/// Graph algorithms. Vertices are numbered 0, 1, ..., n - 1.
 namespace graph {
-// ダイクストラ法
-vector<ll> dijkstra(const vector<vector<pair<int, ll>>>& g, int s) {
-  int n = g.size();
-  vector<ll> dist(n, LINF);
-  priority_queue<pair<ll, int>, vector<pair<ll, int>>, greater<>> que;
-  dist[s] = 0;
-  que.push({0, s});
-  while (!que.empty()) {
-    auto [d, v] = que.top();
-    que.pop();
-    if (dist[v] < d) continue;
-    for (auto [u, cost] : g[v]) {
-      if (dist[u] > dist[v] + cost) {
-        dist[u] = dist[v] + cost;
-        que.push({dist[u], u});
-      }
+/// @brief Priority queue whose keys never go below the last popped key.
+///
+/// Faster than `priority_queue` for Dijkstra, which always satisfies this.
+/// @note Amortized O(log(max key)) per element. Keys must be non-negative.
+struct RadixHeap {
+  // b[i] holds the keys whose highest bit that differs from `last` is i - 1.
+  vector<pair<ll, int>> b[64];
+  ll last = 0;
+  int size = 0;
+
+  INLINE void push(ll key, int v) {
+    b[bit_width((ull)(key ^ last))].emplace_back(key, v);
+    size++;
+  }
+
+  /// @brief Removes and returns an element with the smallest key.
+  pair<ll, int> pop() {
+    if (b[0].empty()) {
+      int i = 1;
+      while (b[i].empty()) i++;
+      last = ranges::min_element(b[i])->first;
+      for (auto& x : b[i]) b[bit_width((ull)(x.first ^ last))].push_back(x);
+      b[i].clear();
     }
+    auto x = b[0].back();
+    b[0].pop_back();
+    size--;
+    return x;
+  }
+};
+
+/// @brief Shortest distances from s with non-negative edge costs.
+/// @param g g[v] = {{to, cost}, ...}
+/// @return dist where unreachable vertices are LINF.
+/// @code
+/// vector<vector<pair<int, ll>>> g(n);
+/// g[u].eb(v, cost);
+/// auto dist = graph::dijkstra(g, s);
+/// @endcode
+/// @note O((V + E) log(max distance))
+vector<ll> dijkstra(const vector<vector<pair<int, ll>>>& g, int s) {
+  vector<ll> dist(g.size(), LINF);
+  RadixHeap que;
+  dist[s] = 0;
+  que.push(0, s);
+  while (que.size) {
+    auto [d, v] = que.pop();
+    if (dist[v] < d) continue;
+    for (auto& [u, cost] : g[v])
+      if (chmin(dist[u], d + cost)) que.push(dist[u], u);
   }
   return dist;
 }
 
-// BFS (重みなしグラフの最短距離)
+/// @brief Shortest distances from s, counted in edges.
+/// @param g g[v] = {to, ...}
+/// @return dist where unreachable vertices are -1.
+/// @note O(V + E)
 vector<int> bfs(const vector<vector<int>>& g, int s) {
-  int n = g.size();
-  vector<int> dist(n, -1);
-  queue<int> que;
+  vector<int> dist(g.size(), -1), que = {s};
+  que.reserve(g.size());
   dist[s] = 0;
-  que.push(s);
-  while (!que.empty()) {
-    int v = que.front();
-    que.pop();
+  for (int i = 0; i < (int)que.size(); i++) {
+    int v = que[i];
     for (int u : g[v]) {
       if (dist[u] != -1) continue;
       dist[u] = dist[v] + 1;
-      que.push(u);
+      que.push_back(u);
     }
   }
   return dist;
 }
 
-// 0-1 BFS (辺重みが 0 または 1)
+/// @brief Shortest distances from s when every edge cost is 0 or 1.
+/// @param g g[v] = {{to, cost}, ...}
+/// @return dist where unreachable vertices are LINF.
+/// @note O(V + E)
 vector<ll> bfs01(const vector<vector<pair<int, int>>>& g, int s) {
-  int n = g.size();
-  vector<ll> dist(n, LINF);
-  deque<int> que;
+  vector<ll> dist(g.size(), LINF);
+  vector<int> cur = {s}, next;
   dist[s] = 0;
-  que.push_back(s);
-  while (!que.empty()) {
-    int v = que.front();
-    que.pop_front();
-    for (auto [u, w] : g[v]) {
-      if (dist[u] > dist[v] + w) {
-        dist[u] = dist[v] + w;
-        if (w == 0)
-          que.push_front(u);
-        else
-          que.push_back(u);
-      }
+  for (ll d = 0; !cur.empty(); d++) {
+    while (!cur.empty()) {
+      int v = cur.back();
+      cur.pop_back();
+      if (dist[v] < d) continue;
+      for (auto& [u, w] : g[v])
+        if (chmin(dist[u], d + w)) (w ? next : cur).push_back(u);
     }
+    swap(cur, next);
   }
   return dist;
 }
 
-// ワーシャルフロイド法 (全頂点間最短距離)
-// dist[i][j] = i→j の距離 (辺がなければ LINF)
-// 負閉路が存在する場合 dist[i][i] < 0 となる頂点がある
+/// @brief Shortest distances between all pairs by Warshall-Floyd.
+/// @param[in,out] dist dist[i][j] is the cost of the edge i -> j, LINF when
+/// there is none, and 0 when i == j. Receives the shortest distances.
+/// @code
+/// auto dist = vv<ll>(n, n, LINF);
+/// rep(i, n) dist[i][i] = 0;
+/// dist[u][v] = cost;
+/// graph::warshall_floyd(dist);
+/// @endcode
+/// @note O(V^3). Negative costs are allowed, and dist[i][i] < 0 means that i is
+/// on a negative cycle.
 void warshall_floyd(vector<vector<ll>>& dist) {
   int n = dist.size();
-  rep(k, n) rep(i, n) rep(j, n) {
-    if (dist[i][k] == LINF || dist[k][j] == LINF) continue;
-    chmin(dist[i][j], dist[i][k] + dist[k][j]);
+  rep(k, n) rep(i, n) {
+    ll d = dist[i][k];
+    if (d == LINF) continue;
+    ll *a = dist[i].data(), *b = dist[k].data();
+    rep(j, n) a[j] = b[j] == LINF ? a[j] : min(a[j], d + b[j]);
   }
 }
 
-// トポロジカルソート (BFS, Kahn's algorithm)
-// 返り値: トポロジカル順序の頂点列 (DAGでなければ空を返す)
+/// @brief Topological order of a directed graph by Kahn's algorithm.
+/// @param g g[v] = {to, ...}
+/// @return The vertices in topological order, or an empty vector when the graph
+/// has a cycle.
+/// @note O(V + E)
 vector<int> topological_sort(const vector<vector<int>>& g) {
   int n = g.size();
-  vector<int> indeg(n, 0);
-  for (int v = 0; v < n; v++)
-    for (int u : g[v]) indeg[u]++;
-  queue<int> que;
+  vector<int> indeg(n, 0), order;
+  order.reserve(n);
+  for (auto& to : g)
+    for (int u : to) indeg[u]++;
   for (int i = 0; i < n; i++)
-    if (indeg[i] == 0) que.push(i);
-  vector<int> order;
-  while (!que.empty()) {
-    int v = que.front();
-    que.pop();
-    order.push_back(v);
-    for (int u : g[v])
-      if (--indeg[u] == 0) que.push(u);
-  }
-  if ((int)order.size() != n) return {};  // DAGでない
+    if (indeg[i] == 0) order.push_back(i);
+  for (int i = 0; i < (int)order.size(); i++)
+    for (int u : g[order[i]])
+      if (--indeg[u] == 0) order.push_back(u);
+  if ((int)order.size() != n) return {};
   return order;
 }
 
-// クラスカル法 (最小全域木)
-// 辺: {コスト, {頂点u, 頂点v}}
-// 返り値: {最小全域木のコスト, 使った辺のリスト}
+/// @brief Minimum spanning tree by Kruskal's algorithm.
+/// @param[in,out] edges edges[i] = {cost, {u, v}}. Gets sorted by cost.
+/// @return {total cost, edges of the tree}. For a disconnected graph this is
+/// the minimum spanning forest, which has fewer than n - 1 edges.
+/// @note O(E log E)
 pair<ll, vector<pair<ll, pii>>> kruskal(int n, vector<pair<ll, pii>>& edges) {
   sort(all(edges));
   structure::UnionFind uf(n);
   ll total = 0;
   vector<pair<ll, pii>> used;
-  for (auto& [cost, uv] : edges) {
-    auto [u, v] = uv;
-    if (uf.unite(u, v)) {
-      total += cost;
-      used.push_back({cost, {u, v}});
+  for (auto& x : edges) {
+    if ((int)used.size() == n - 1) break;
+    if (uf.unite(x.second.first, x.second.second)) {
+      total += x.first;
+      used.push_back(x);
     }
   }
   return {total, used};
 }
 
-// LCA (最小共通祖先) - ダブリング
+/// @brief Lowest common ancestor on a rooted tree.
+/// @code
+/// graph::LCA lca(g, root);
+/// int a = lca.lca(u, v), d = lca.dist(u, v);
+/// @endcode
+/// @note O(n log n) to build, O(1) per query.
 struct LCA {
-  int n, LOG;
-  vector<vector<int>> parent;
-  vector<int> depth;
+  int n;
+  vector<int> depth;  ///< distance from the root
+  vector<int> in;     ///< position in the DFS preorder
+  vector<int> order;  ///< vertices in the DFS preorder
+  // table[0][in[v]] = in[parent of v]; table[k] is its range minimum.
+  vector<vector<int>> table;
 
-  LCA(const vector<vector<int>>& g, int root = 0) : n(g.size()), LOG(1) {
-    while ((1 << LOG) < n) LOG++;
-    parent.assign(LOG, vector<int>(n, -1));
-    depth.assign(n, 0);
-    // BFSで深さと親を求める
-    queue<int> que;
-    depth[root] = 0;
-    parent[0][root] = root;
-    que.push(root);
-    vector<bool> visited(n, false);
-    visited[root] = true;
-    while (!que.empty()) {
-      int v = que.front();
-      que.pop();
+  /// @param g Adjacency list of a tree.
+  LCA(const vector<vector<int>>& g, int root = 0)
+      : n(g.size()), depth(n), in(n), table(1, vector<int>(n)) {
+    vector<int> st = {root}, par(n, root);
+    order.reserve(n);
+    while (!st.empty()) {
+      int v = st.back();
+      st.pop_back();
+      in[v] = order.size();
+      table[0][in[v]] = in[par[v]];
+      order.push_back(v);
       for (int u : g[v]) {
-        if (visited[u]) continue;
-        visited[u] = true;
+        if (u == par[v]) continue;
+        par[u] = v;
         depth[u] = depth[v] + 1;
-        parent[0][u] = v;
-        que.push(u);
+        st.push_back(u);
       }
     }
-    // ダブリングテーブル構築
-    for (int k = 0; k + 1 < LOG; k++)
-      for (int v = 0; v < n; v++)
-        if (parent[k][v] != -1) parent[k + 1][v] = parent[k][parent[k][v]];
+    for (int k = 1; 2 * k <= n; k *= 2) {
+      auto& t = table.back();
+      vector<int> s(t.size() - k);
+      for (int i = 0; i < (int)s.size(); i++) s[i] = min(t[i], t[i + k]);
+      table.push_back(move(s));
+    }
   }
 
+  /// @brief Returns the lowest common ancestor of u and v.
   int lca(int u, int v) const {
-    if (depth[u] < depth[v]) swap(u, v);
-    // 深さを揃える
-    int diff = depth[u] - depth[v];
-    for (int k = 0; k < LOG; k++)
-      if ((diff >> k) & 1) u = parent[k][u];
     if (u == v) return u;
-    // 同時に登る
-    for (int k = LOG - 1; k >= 0; k--) {
-      if (parent[k][u] != parent[k][v]) {
-        u = parent[k][u];
-        v = parent[k][v];
-      }
-    }
-    return parent[0][u];
+    int l = in[u], r = in[v];
+    if (l > r) swap(l, r);
+    int k = __lg(r - l);
+    return order[min(table[k][l + 1], table[k][r + 1 - (1 << k)])];
   }
 
+  /// @brief Returns the number of edges on the path between u and v.
   int dist(int u, int v) const {
     return depth[u] + depth[v] - 2 * depth[lca(u, v)];
   }
 };
-// ベルマンフォード法 (負辺対応最短路)
-// 負閉路で到達可能な頂点の距離は -LINF になる
+
+/// @brief Shortest distances from s, negative edge costs allowed.
+/// @param edges edges[i] = {from, to, cost}
+/// @return dist where unreachable vertices are LINF, and vertices reachable
+/// through a negative cycle are -LINF.
+/// @note O(VE). Stops as soon as a round changes nothing.
 vector<ll> bellman_ford(int n, const vector<tuple<int, int, ll>>& edges,
                         int s) {
   vector<ll> dist(n, LINF);
   dist[s] = 0;
-  for (int i = 0; i < n - 1; i++) {
+  bool changed = true;
+  for (int i = 0; i < n - 1 && changed; i++) {
+    changed = false;
     for (auto& [u, v, w] : edges) {
       if (dist[u] != LINF && dist[u] + w < dist[v]) {
         dist[v] = dist[u] + w;
+        changed = true;
       }
     }
   }
-  // 負閉路検出: もう一度 n-1 回回して更新があれば負閉路
-  for (int i = 0; i < n - 1; i++) {
+  // Only a negative cycle can still improve a distance. Spread -LINF from it.
+  changed = true;
+  for (int i = 0; i < n - 1 && changed; i++) {
+    changed = false;
     for (auto& [u, v, w] : edges) {
-      if (dist[u] != LINF && dist[u] + w < dist[v]) {
+      if (dist[u] != LINF && dist[v] != -LINF && dist[u] + w < dist[v]) {
         dist[v] = -LINF;
+        changed = true;
       }
     }
   }
   return dist;
 }
 
-// 強連結成分分解 (SCC) - 非再帰 Kosaraju
-// 返り値: comp[v] = 頂点vが属するSCC番号 (トポロジカル順)
+/// @brief Strongly connected components by Tarjan's algorithm.
+/// @param g g[v] = {to, ...}
+/// @return comp where comp[v] is the component of v. Components are numbered in
+/// topological order: an edge v -> u means comp[v] <= comp[u].
+/// @note O(V + E), without recursion.
 vector<int> scc(const vector<vector<int>>& g) {
-  int n = g.size();
-  vector<vector<int>> rg(n);
-  for (int v = 0; v < n; v++)
-    for (int u : g[v]) rg[u].push_back(v);
-
-  vector<int> order, comp(n, -1);
-  vector<char> vis(n, 0);
-  for (int i = 0; i < n; i++) {
-    if (vis[i]) continue;
-    vector<pair<int, int>> st;
-    st.emplace_back(i, 0);
-    vis[i] = 1;
-    while (!st.empty()) {
-      auto& [v, it] = st.back();
-      if (it < (int)g[v].size()) {
-        int u = g[v][it++];
-        if (!vis[u]) {
-          vis[u] = 1;
-          st.emplace_back(u, 0);
-        }
-      } else {
-        order.push_back(v);
-        st.pop_back();
+  int n = g.size(), now = 0, cnt = 0;
+  vector<int> ord(n, -1), low(n), par(n, -1), it(n), comp(n), st;
+  auto visit = [&](int v) {
+    ord[v] = low[v] = now++;
+    st.push_back(v);
+  };
+  for (int root = 0; root < n; root++) {
+    if (ord[root] >= 0) continue;
+    visit(root);
+    for (int v = root; v >= 0;) {
+      if (it[v] < (int)g[v].size()) {
+        int u = g[v][it[v]++];
+        if (ord[u] < 0) {
+          par[u] = v;
+          visit(u);
+          v = u;
+        } else
+          chmin(low[v], ord[u]);
+        continue;
       }
-    }
-  }
-
-  int cnt = 0;
-  for (int i = n - 1; i >= 0; i--) {
-    int s = order[i];
-    if (comp[s] != -1) continue;
-    vector<int> st = {s};
-    comp[s] = cnt;
-    while (!st.empty()) {
-      int v = st.back();
-      st.pop_back();
-      for (int u : rg[v])
-        if (comp[u] == -1) {
+      if (low[v] == ord[v]) {
+        for (int u = -1; u != v;) {
+          u = st.back();
+          st.pop_back();
+          ord[u] = n;
           comp[u] = cnt;
-          st.push_back(u);
         }
+        cnt++;
+      }
+      if (par[v] >= 0) chmin(low[par[v]], low[v]);
+      v = par[v];
     }
-    cnt++;
   }
+  for (int& c : comp) c = cnt - 1 - c;
   return comp;
 }
 
-// 最大流 (Dinic's algorithm)
+/// @brief Maximum flow by Dinic's algorithm.
+/// @code
+/// graph::MaxFlow mf(n);
+/// mf.add_edge(u, v, cap);
+/// ll flow = mf.max_flow(s, t);
+/// // mf.level[v] >= 0 now tells that v is on the s side of a minimum cut.
+/// @endcode
+/// @note O(V^2 E), and O(E sqrt(V)) for bipartite matching.
 struct MaxFlow {
   struct Edge {
     int to, rev;
-    ll cap;
+    ll cap;  ///< remaining capacity
   };
 
   int n;
@@ -1452,61 +2122,68 @@ struct MaxFlow {
 
   MaxFlow(int n_) : n(n_), graph(n_), level(n_), iter(n_) {}
 
+  /// @brief Adds a directed edge.
   void add_edge(int from, int to, ll cap) {
-    graph[from].push_back({to, (int)graph[to].size(), cap});
-    graph[to].push_back({from, (int)graph[from].size() - 1, 0});
+    int i = graph[from].size(), j = graph[to].size() + (from == to);
+    graph[from].push_back({to, j, cap});
+    graph[to].push_back({from, i, 0});
   }
 
-  bool bfs(int s, int t) {
-    fill(all(level), -1);
-    queue<int> que;
-    level[s] = 0;
-    que.push(s);
-    while (!que.empty()) {
-      int v = que.front();
-      que.pop();
-      for (auto& e : graph[v]) {
-        if (e.cap > 0 && level[e.to] < 0) {
-          level[e.to] = level[v] + 1;
-          que.push(e.to);
-        }
-      }
-    }
-    return level[t] >= 0;
-  }
-
-  ll dfs(int v, int t, ll f) {
-    if (v == t) return f;
+  /// @brief Returns how much of `up` can be sent from s to v.
+  ll dfs(int v, int s, ll up) {
+    if (v == s) return up;
+    ll res = 0;
     for (int& i = iter[v]; i < (int)graph[v].size(); i++) {
       Edge& e = graph[v][i];
-      if (e.cap > 0 && level[v] < level[e.to]) {
-        ll d = dfs(e.to, t, min(f, e.cap));
-        if (d > 0) {
-          e.cap -= d;
-          graph[e.to][e.rev].cap += d;
-          return d;
-        }
-      }
+      if (level[v] <= level[e.to]) continue;
+      Edge& r = graph[e.to][e.rev];
+      if (r.cap == 0) continue;
+      ll d = dfs(e.to, s, min(up - res, r.cap));
+      e.cap += d;
+      r.cap -= d;
+      res += d;
+      if (res == up) return res;
     }
-    return 0;
+    level[v] = n;
+    return res;
   }
 
+  /// @brief Returns the maximum flow from s to t (s != t).
   ll max_flow(int s, int t) {
     ll flow = 0;
-    while (bfs(s, t)) {
+    vector<int> que(n);
+    while (true) {
+      fill(all(level), -1);
+      level[s] = 0;
+      que[0] = s;
+      for (int i = 0, k = 1; i < k && level[t] < 0; i++) {
+        for (auto& e : graph[que[i]]) {
+          if (e.cap == 0 || level[e.to] >= 0) continue;
+          level[e.to] = level[que[i]] + 1;
+          que[k++] = e.to;
+        }
+      }
+      if (level[t] < 0) return flow;
       fill(all(iter), 0);
-      ll d;
-      while ((d = dfs(s, t, LINF)) > 0) flow += d;
+      flow += dfs(t, s, LLONG_MAX);
     }
-    return flow;
   }
 };
 
-// オイラーツアー (部分木クエリ用, 非再帰)
+/// @brief Euler tour that turns subtree queries into range queries.
+///
+/// The subtree of v is the range [in[v], out[v]) of the DFS preorder.
+/// @code
+/// graph::EulerTour et(g, root);
+/// bit.add(et.in[v], x);
+/// ll s = bit.sum(et.in[v], et.out[v]);  // sum over the subtree of v
+/// @endcode
+/// @note O(n)
 struct EulerTour {
   vector<int> in, out;
   int timer;
 
+  /// @param g Adjacency list of a tree.
   EulerTour(const vector<vector<int>>& g, int root = 0)
       : in(g.size()), out(g.size()), timer(0) {
     int n = (int)g.size();
@@ -1529,36 +2206,49 @@ struct EulerTour {
     }
   }
 
-  // 頂点vの部分木は [in[v], out[v]) に対応
+  /// @brief Returns whether u is an ancestor of v or v itself.
   bool is_ancestor(int u, int v) const {
     return in[u] <= in[v] && out[v] <= out[u];
   }
 };
 
-// 木の直径: {長さ, {端点 u, v}}
+/// @brief Diameter of a tree.
+/// @return {number of edges, {u, v}} where u and v are its two ends.
+/// @code
+/// auto [diam, uv] = graph::tree_diameter(g);
+/// @endcode
+/// @note O(n)
 pair<int, pii> tree_diameter(const vector<vector<int>>& g) {
   auto farthest = [&](int s) {
     auto d = bfs(g, s);
-    int u = s;
-    for (int i = 0; i < (int)d.size(); i++)
-      if (d[i] >= 0 && d[i] > d[u]) u = i;
-    return pair<int, int>{u, d[u]};
+    int u = max_element(all(d)) - d.begin();
+    return pii(u, d[u]);
   };
   int u = farthest(0).first;
   auto [v, diam] = farthest(u);
   return {diam, {u, v}};
 }
 
-// 2-SAT (x_i = f) ∨ (x_j = g)
+/// @brief 2-SAT solver for n boolean variables.
+/// @code
+/// graph::TwoSat ts(n);
+/// ts.add_clause(i, true, j, false);  // x_i or not x_j
+/// if (ts.satisfiable()) { bool xi = ts.ans[i]; }
+/// @endcode
+/// @note O(number of variables + number of clauses)
 struct TwoSat {
   int n;
   vector<vector<int>> g;
-  vector<bool> ans;
+  vector<bool> ans;  ///< a satisfying assignment, valid after `satisfiable`
   TwoSat(int n_ = 0) : n(n_), g(2 * n_), ans(n_) {}
+
+  /// @brief Adds the clause (x_i == f) or (x_j == gj).
   void add_clause(int i, bool f, int j, bool gj) {
     g[2 * i + !f].push_back(2 * j + gj);
     g[2 * j + !gj].push_back(2 * i + f);
   }
+
+  /// @brief Returns whether all clauses can hold at once, and fills `ans`.
   bool satisfiable() {
     auto id = scc(g);
     for (int i = 0; i < n; i++) {
@@ -1569,54 +2259,62 @@ struct TwoSat {
   }
 };
 
-// 最小費用流 (ポテンシャル付き Dijkstra)
+/// @brief Minimum cost flow by successive shortest paths.
+/// @code
+/// graph::MinCostFlow mcf(n);
+/// mcf.add_edge(u, v, cap, cost);
+/// auto [flow, cost] = mcf.min_cost_flow(s, t, maxf);
+/// @endcode
+/// @note One Dijkstra per augmentation. Costs must be non-negative.
 struct MinCostFlow {
   struct Edge {
     int to, rev;
-    ll cap, cost;
+    ll cap, cost;  ///< remaining capacity and cost per unit
   };
   int n;
   vector<vector<Edge>> g;
   MinCostFlow(int n_) : n(n_), g(n_) {}
+
+  /// @brief Adds a directed edge with cost >= 0.
   void add_edge(int from, int to, ll cap, ll cost) {
-    g[from].push_back({to, (int)g[to].size(), cap, cost});
-    g[to].push_back({from, (int)g[from].size() - 1, 0, -cost});
+    int i = g[from].size(), j = g[to].size() + (from == to);
+    g[from].push_back({to, j, cap, cost});
+    g[to].push_back({from, i, 0, -cost});
   }
+
+  /// @brief Sends up to maxf units from s to t as cheaply as possible.
+  /// @return {flow, cost}. flow < maxf when the graph cannot carry maxf.
   pair<ll, ll> min_cost_flow(int s, int t, ll maxf) {
     ll flow = 0, cost = 0;
     vector<ll> h(n, 0), dist(n);
-    vector<int> prevv(n), preve(n);
+    vector<Edge*> from(n);  // edge to the previous vertex of the path
     while (flow < maxf) {
       fill(all(dist), LINF);
       dist[s] = 0;
-      priority_queue<pair<ll, int>, vector<pair<ll, int>>, greater<>> que;
-      que.push({0, s});
-      while (!que.empty()) {
-        auto [d, v] = que.top();
-        que.pop();
+      RadixHeap que;
+      que.push(0, s);
+      while (que.size) {
+        auto [d, v] = que.pop();
+        if (v == t) break;
         if (dist[v] < d) continue;
-        for (int i = 0; i < (int)g[v].size(); i++) {
-          Edge& e = g[v][i];
-          if (e.cap > 0 && dist[e.to] > dist[v] + e.cost + h[v] - h[e.to]) {
-            dist[e.to] = dist[v] + e.cost + h[v] - h[e.to];
-            prevv[e.to] = v;
-            preve[e.to] = i;
-            que.push({dist[e.to], e.to});
+        for (auto& e : g[v]) {
+          if (e.cap > 0 && chmin(dist[e.to], d + e.cost + h[v] - h[e.to])) {
+            from[e.to] = &g[e.to][e.rev];
+            que.push(dist[e.to], e.to);
           }
         }
       }
       if (dist[t] == LINF) break;
-      for (int v = 0; v < n; v++)
-        if (dist[v] < LINF) h[v] += dist[v];
+      for (int v = 0; v < n; v++) h[v] += min(dist[v], dist[t]);
       ll d = maxf - flow;
-      for (int v = t; v != s; v = prevv[v]) chmin(d, g[prevv[v]][preve[v]].cap);
+      auto forward = [&](Edge* e) -> Edge& { return g[e->to][e->rev]; };
+      for (int v = t; v != s; v = from[v]->to) chmin(d, forward(from[v]).cap);
+      for (int v = t; v != s; v = from[v]->to) {
+        from[v]->cap += d;
+        forward(from[v]).cap -= d;
+      }
       flow += d;
       cost += d * h[t];
-      for (int v = t; v != s; v = prevv[v]) {
-        Edge& e = g[prevv[v]][preve[v]];
-        e.cap -= d;
-        g[v][e.rev].cap += d;
-      }
     }
     return {flow, cost};
   }
@@ -1626,15 +2324,33 @@ struct MinCostFlow {
 
 // @begin util
 // @exports argsort rle rotate90
+/// @brief Returns the indices that sort v in ascending order. Ties keep the
+/// original order.
+/// @code
+/// for (int i : argsort(a)) {}  // from the smallest a[i]
+/// @endcode
+/// @note O(n log n)
 template <typename T>
 vector<int> argsort(const vector<T>& v) {
   vector<int> idx(sz(v));
-  iota(all(idx), 0);
-  sort(all(idx),
-       [&](int i, int j) { return v[i] < v[j] || (v[i] == v[j] && i < j); });
+  if constexpr (is_arithmetic_v<T>) {
+    vector<pair<T, int>> w(sz(v));
+    rep(i, sz(v)) w[i] = {v[i], i};
+    sort(all(w));
+    rep(i, sz(v)) idx[i] = w[i].second;
+  } else {
+    iota(all(idx), 0);
+    sort(all(idx),
+         [&](int i, int j) { return v[i] < v[j] || (v[i] == v[j] && i < j); });
+  }
   return idx;
 }
 
+/// @brief Run-length encoding: {{value, length}, ...}.
+/// @code
+/// for (auto [c, len] : rle(s)) {}  // "aabccc" gives (a, 2), (b, 1), (c, 3)
+/// @endcode
+/// @note O(n)
 template <typename T>
 vector<pair<T, int>> rle(const vector<T>& v) {
   vector<pair<T, int>> res;
@@ -1647,6 +2363,7 @@ vector<pair<T, int>> rle(const vector<T>& v) {
   return res;
 }
 
+/// @brief Run-length encoding of a string.
 inline vector<pair<char, int>> rle(const string& s) {
   vector<pair<char, int>> res;
   for (char c : s) {
@@ -1658,6 +2375,8 @@ inline vector<pair<char, int>> rle(const string& s) {
   return res;
 }
 
+/// @brief Rotates a non-empty grid by 90 degrees clockwise.
+/// @note O(hw)
 template <typename T>
 vector<vector<T>> rotate90(const vector<vector<T>>& a) {
   int h = sz(a), w = sz(a[0]);
@@ -1667,7 +2386,6 @@ vector<vector<T>> rotate90(const vector<vector<T>>& a) {
 }
 // @end util
 
-// メイン関数
 #ifndef TESTING
 int main() {
   fastio();

@@ -35,8 +35,7 @@ TEST(bfs_basic) {
 TEST(warshall_floyd_basic) {
   int n = 3;
   vector<vector<ll>> dist(n, vector<ll>(n, LINF));
-  for (int i = 0; i < n; i++)
-    dist[i][i] = 0;
+  for (int i = 0; i < n; i++) dist[i][i] = 0;
   dist[0][1] = 1;
   dist[1][2] = 2;
   dist[0][2] = 10;
@@ -59,8 +58,7 @@ TEST(topological_sort_basic) {
   ASSERT_EQ((int)order.size(), 4);
   // 0 must come before 1, 1 before 2, 1 before 3
   map<int, int> pos;
-  for (int i = 0; i < (int)order.size(); i++)
-    pos[order[i]] = i;
+  for (int i = 0; i < (int)order.size(); i++) pos[order[i]] = i;
   ASSERT_TRUE(pos[0] < pos[1]);
   ASSERT_TRUE(pos[1] < pos[2]);
   ASSERT_TRUE(pos[1] < pos[3]);
@@ -213,16 +211,16 @@ TEST(tree_diameter_basic) {
 
 TEST(twosat_basic) {
   graph::TwoSat ts(2);
-  ts.add_clause(0, false, 1, true); // ~x0 or x1
-  ts.add_clause(0, true, 1, true);  // x0 or x1
+  ts.add_clause(0, false, 1, true);  // ~x0 or x1
+  ts.add_clause(0, true, 1, true);   // x0 or x1
   ASSERT_TRUE(ts.satisfiable());
   ASSERT_TRUE(ts.ans[1]);
 }
 
 TEST(twosat_unsat) {
   graph::TwoSat ts(1);
-  ts.add_clause(0, true, 0, true);   // x0
-  ts.add_clause(0, false, 0, false); // ~x0
+  ts.add_clause(0, true, 0, true);    // x0
+  ts.add_clause(0, false, 0, false);  // ~x0
   ASSERT_FALSE(ts.satisfiable());
 }
 
@@ -234,7 +232,7 @@ TEST(min_cost_flow_basic) {
   mcf.add_edge(2, 3, 2, 1);
   auto [flow, cost] = mcf.min_cost_flow(0, 3, 3);
   ASSERT_EQ(flow, 3LL);
-  ASSERT_EQ(cost, 14LL); // 2*(3+1) + 1*(5+1)
+  ASSERT_EQ(cost, 14LL);  // 2*(3+1) + 1*(5+1)
 }
 
 int main() { RUN_ALL_TESTS(); }

@@ -3,8 +3,8 @@
 
 TEST(rolling_hash_basic) {
   RollingHash rh("abcabc");
-  ASSERT_TRUE(rh.match(0, 3, 3, 6));  // "abc" == "abc"
-  ASSERT_FALSE(rh.match(0, 3, 1, 4)); // "abc" != "bca"
+  ASSERT_TRUE(rh.match(0, 3, 3, 6));   // "abc" == "abc"
+  ASSERT_FALSE(rh.match(0, 3, 1, 4));  // "abc" != "bca"
 }
 
 TEST(rolling_hash_get) {
@@ -89,11 +89,11 @@ TEST(manacher_odd_even) {
   // t = # a # b # a #
   //     0 1 2 3 4 5 6
   ASSERT_EQ((int)r.size(), 7);
-  ASSERT_EQ(r[3], 3); // center 'b' covers whole "aba"
-  ASSERT_EQ(r[1], 1); // 'a'
+  ASSERT_EQ(r[3], 3);  // center 'b' covers whole "aba"
+  ASSERT_EQ(r[1], 1);  // 'a'
   auto r2 = string_algo::manacher("aa");
   // t = # a # a #
-  ASSERT_EQ(r2[2], 2); // even palindrome "aa" centered at '#'
+  ASSERT_EQ(r2[2], 2);  // even palindrome "aa" centered at '#'
 }
 
 int main() { RUN_ALL_TESTS(); }
